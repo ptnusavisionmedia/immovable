@@ -1,0 +1,7 @@
+# Tidak ikut ke situs: dokumen kerja, alat pembuat suara, dan server lokal.
+PRD.md
+IMMOVABLE_HANDOFF.md
+tools
+server.cjs
+backup-v*
+.claude
