@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101511">
+  <title>Immovable — Lampu di Greyford</title>
+  <link rel="icon" href="insignia.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="interior.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="radio-lines.js" defer></script>
+  <script src="ballistics.js" defer></script>
+  <script src="missions.js" defer></script>
+  <script src="convoy.js" defer></script>
+  <script src="weather.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 40 40"><path d="m20 1 16 7v17l-16 13L4 25V8z" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="m20 6 11 5v12l-11 9-11-9V11z" fill="none" stroke="currentColor" opacity=".46"/><path d="m13 22 7-5 7 5v4l-7-5-7 5zm0-7 7-5 7 5v4l-7-5-7 5z" fill="currentColor"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3.3-.9 6.5-.5 9 1.4 2.5-1.9 5.7-2.3 9-1.4v14c-3.4-.8-6.6-.5-9 1.3-2.4-1.8-5.6-2.1-9-1.3zM12 6.5v13"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.5 3-.8 2.6-2 .9-2.4-.6-2 3.4 1.8 1.8v2l-1.8 1.8 2 3.4 2.4-.6 2 .9.8 2.5h4.1l.8-2.5 2-.9 2.4.6 2-3.4-1.8-1.8v-2l1.8-1.8-2-3.4-2.4.6-2-.9-.8-2.6z"/><circle cx="11.6" cy="12" r="3.1"/></symbol>
+      <symbol id="i-radio" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="m5 8 12-6M6 12h6m-6 3h4m-4 3h4"/><circle cx="16.5" cy="15" r="2.4"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="15" rx="1.5"/><path d="M6 13a4 4 0 0 1 8 0m-4-1 2-2m4-1h2m-2 4h2M6 16h7"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zm6-2v15m8-12v15"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6v6l4 2"/></symbol>
+      <symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 12a3 3 0 0 1 2-5 5 5 0 0 1 9-1 4 4 0 0 1 4 6M2 15h13m3 0h4M5 19h15"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+      <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 3h13l2 2v15H5zM8 8h8m-8 4h8m-8 4h5"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+      <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></symbol>
+      <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 6V4a3 3 0 0 1 6 0v2M7 7h10l1 11H6zM5 20h14M12 10v5"/></symbol>
+      <symbol id="i-ribbon" viewBox="0 0 24 24"><path d="m7 3 4 4-5 5 5 5-4 4m7-18 4 4-5 5 5 5-4 4"/></symbol>
+      <symbol id="i-shell" viewBox="0 0 24 24"><path d="M9 21V9c0-3 1.4-5 3-6 1.6 1 3 3 3 6v12zM9 17h6M9 13h6"/></symbol>
+      <symbol id="i-return" viewBox="0 0 24 24"><path d="M7 6 2 11l5 5m-4-5h12a5 5 0 0 1 0 10"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="masthead">
+    <div class="brand"><svg class="brand-mark"><use href="#i-mark"/></svg><span>IMMOVABLE</span></div>
+    <span class="mast-divider"></span><span class="mast-caption" id="mast-caption">POS KOMANDO</span>
+    <div class="tools">
+      <button id="sound-button" class="icon-button" data-action="sound" title="Matikan audio" aria-label="Matikan audio"><svg><use href="#i-sound"/></svg></button>
+      <button class="icon-button" data-action="settings" title="Pengaturan" aria-label="Pengaturan"><svg><use href="#i-settings"/></svg></button>
+      <button class="icon-button" id="pause-button" data-action="pause" title="Jeda misi" aria-label="Jeda misi" hidden><svg><use href="#i-pause"/></svg></button>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero" aria-labelledby="game-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-shade"></div>
+      <div class="hero-inner">
+        <div class="era"><span class="era-line"></span><span class="star">★</span> FRONT BARAT <span class="era-dot">/</span> 1944</div>
+        <h1 id="game-title">IMMOVABLE</h1>
+        <p class="hero-genre">Simulator operator artileri</p>
+        <p class="hero-copy">Di balik baja turret, radio adalah satu-satunya suara dari luar. Hitung bidikan, putar turret, dan pandu konvoi Sekutu menembus kabut Greyford.</p>
+        <div class="hero-actions">
+          <button class="button primary" data-action="start"><svg><use href="#i-play"/></svg>Mulai misi</button>
+          <button class="button secondary" data-action="night" title="Empat misi berurutan, satu persediaan peluru, sampai fajar">Satu malam</button>
+          <button class="button secondary" data-action="guide"><svg><use href="#i-book"/></svg>Panduan</button>
+        </div>
+      </div>
+      <div class="art-caption"><span></span> INTERIOR TURRET &nbsp;/&nbsp; GREYFORD</div>
+    </section>
+    <section class="mission-strip" aria-label="Ringkasan misi aktif">
+      <button class="mission-link" data-action="brief" title="Buka berkas misi">
+        <span class="map-thumb"><span id="home-grid">D4</span></span>
+        <span><span class="eyebrow"><i></i> <span id="home-number">MISI 01</span></span><strong id="home-title">Lampu di Greyford</strong></span>
+      </button>
+      <div class="datum"><svg><use href="#i-fog"/></svg><div><span>Jarak pandang</span><b>Kabut rapat</b></div></div>
+      <div class="datum"><svg><use href="#i-clock"/></svg><div><span>Berkas misi</span><b>4 misi · 3 peluru</b></div></div>
+      <button class="brief-button" data-action="brief"><svg><use href="#i-log"/></svg>Pilih misi</button>
+    </section>
+  </main>
+
+  <main id="play" hidden>
+    <div id="space">
+      <canvas id="interior" aria-label="Interior turret 3D dari kursi operator"></canvas>
+      <div class="scene-vignette"></div>
+      <div id="objective"><span class="eyebrow" id="objective-kicker"><i></i> MISI 01</span><strong id="objective-text"></strong></div>
+      <button id="seat-back" class="scene-back" data-action="seat" hidden><kbd>Esc</kbd> Pandangan kursi</button>
+      <div id="station-pane" class="station-pane" hidden></div>
+      <div id="radio-caption" class="radio-caption"><div class="caption-head"><span class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b id="caption-source">POS GREYFORD</b><span id="caption-kind"></span><button class="caption-close" data-action="close-caption" aria-label="Tutup pesan radio" title="Tutup (pesan tetap ada di log radio)">×</button></div><p id="caption-text" aria-live="polite"></p><div id="caption-controls"></div></div>
+    </div>
+    <nav class="station-bar" aria-label="Stasiun operator">
+      <div class="station-prompt"><span class="eyebrow">KURSI OPERATOR</span><b>Pilih stasiun</b></div>
+      <button data-station="radio"><kbd>1</kbd><svg><use href="#i-radio"/></svg><span>Radio</span><i id="radio-light" class="pilot"></i></button>
+      <button data-station="panel"><kbd>2</kbd><svg><use href="#i-panel"/></svg><span>Panel</span></button>
+      <button data-station="map"><kbd>3</kbd><svg><use href="#i-map"/></svg><span>Peta</span></button>
+      <button data-station="loader"><kbd>4</kbd><svg><use href="#i-shell"/></svg><span>Pemuat</span></button>
+      <button class="log-link" data-action="log" title="Buka log radio"><svg><use href="#i-log"/></svg><span>Log radio</span></button>
+    </nav>
+  </main>
+  <footer class="basebar"><span class="system-status"><i></i><span id="system-text">Sistem siap</span></span><span class="footer-right" id="footer-right"><svg><use href="#i-headphones"/></svg> Headphone direkomendasikan</span></footer>
+  <dialog id="dialog"><div class="dialog-head"><span class="eyebrow" id="dialog-kicker"></span><button class="icon-button" data-action="dismiss" aria-label="Tutup" title="Tutup"><svg><use href="#i-cross"/></svg></button></div><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog>
+</body>
+</html>
