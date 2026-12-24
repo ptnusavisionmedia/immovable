@@ -96,6 +96,57 @@
           order: 'order7b', request: 'TIRAI, tepat di jembatan. Jangan Godam',
           accepts: {Tirai: {keys: ['bridgeDone'], done: 'Regu tandu telah menyeberang', win: 'Sarang senapan sudah lumpuh dan asap menutup jembatan. Regu tandu menyeberang dengan selamat.'}}}
       ]
+    },
+    /* Warga Dusun Tua mengungsi: dua pekerjaan tanpa peluru mematikan, dengan batas waktu untuk keduanya. */
+    {
+      id: 'evakuasi', number: '08', title: 'Dusun Tua Mengungsi', grid: 'A3–B3', place: 'Jalan keluar dan titik kumpul Dusun Tua',
+      target: [160, 230], mark: 'Jalan keluar dusun', radius: 120, friendly: true, limit: 300000, call: 'call8', order: 'order8',
+      request: 'Dua pekerjaan: TIRAI di jalan keluar dusun, lalu LENTERA di titik kumpul. Lima menit',
+      premise: 'Warga Dusun Tua harus keluar malam ini lewat jalan utara, yang terlihat dari bukit musuh. Tutup jalannya dengan asap Tirai, lalu tandai titik kumpul mereka dengan Lentera. Lima menit untuk keduanya, dan ada orang di bawah sana: jangan Godam.',
+      timeUp: 'Lima menit habis. Fajar mendekat dan sebagian warga masih di dusun. Mereka tidak bisa menunggu lagi.', timeUpKey: 'timeUp8', shells: 8,
+      accepts: {},
+      stages: [
+        {grid: 'A3', place: 'Jalan keluar Dusun Tua', target: [160, 230], mark: 'Jalan keluar dusun', radius: 120, friendly: true, order: 'order8',
+          request: 'TIRAI, tepat di jalan keluar dusun. Jangan Godam',
+          accepts: {Tirai: {keys: ['smokeRoad'], done: 'Jalan keluar tertutup asap', win: 'Jalan keluar tertutup asap.'}}},
+        {grid: 'B3', place: 'Titik kumpul di utara dusun', target: [250, 215], mark: 'Titik kumpul', radius: 120, friendly: true, order: 'order8b',
+          request: 'LENTERA, tepat di titik kumpul. Jangan Godam',
+          accepts: {Lentera: {keys: ['evacDone'], done: 'Warga tiba di titik kumpul', win: 'Asap menutup jalan dan Lentera memandu seluruh warga Dusun Tua ke titik kumpul.'}}}
+      ]
+    },
+    /* Dua meriam berurutan; pengamat makin tegang di tahap kedua. */
+    {
+      id: 'kembar', number: '09', title: 'Dua Meriam di Lembah', grid: 'D2–E1', place: 'Punggung bukit tengah dan puncak bukit timur',
+      target: [470, 150], mark: 'Meriam pertama', radius: 100, friendly: false, shells: 9, call: 'call9', order: 'order9',
+      request: 'Dua meriam berurutan. Godam atau Tirai untuk masing-masing',
+      premise: 'Dua meriam musuh menjaga lembah timur, satu di punggung bukit tengah dan satu di puncak bukit timur. Konvoi tidak akan lewat selama keduanya hidup. Habisi atau butakan satu per satu. Meriam kedua sudah tahu kamu di sini, dan laras yang panas menyebarkan tembakan.',
+      accepts: {},
+      stages: [
+        {grid: 'D2', place: 'Punggung bukit tengah', target: [470, 150], mark: 'Meriam pertama', radius: 100, friendly: false, nerve: 0, crew: 5,
+          crewWord: 'awak meriam', crewPlace: 'punggung bukit tengah', order: 'order9', request: 'GODAM atau TIRAI pada meriam pertama',
+          accepts: {
+            Godam: {keys: ['gunADown'], done: 'Meriam pertama hancur', win: 'Meriam pertama hancur.'},
+            Tirai: {keys: ['gunABlind'], done: 'Meriam pertama dibutakan', win: 'Meriam pertama dibutakan.'}
+          }},
+        {grid: 'E1', place: 'Puncak bukit timur', target: [616, 110], mark: 'Meriam kedua', radius: 100, friendly: false, nerve: 1, crew: 6,
+          crewWord: 'awak meriam', crewPlace: 'bukit timur', order: 'order9b', request: 'GODAM atau TIRAI pada meriam kedua',
+          accepts: {
+            Godam: {keys: ['gunBDown'], done: 'Kedua meriam dibungkam', win: 'Kedua meriam hancur. Lembah terbuka untuk konvoi.'},
+            Tirai: {keys: ['gunBBlind'], done: 'Kedua meriam dibutakan', win: 'Asap membutakan kedua meriam. Lembah terbuka untuk konvoi.'}
+          }}
+      ]
+    },
+    /* Pengamat panik sejak awal: taksirannya tidak bisa dipegang, foto regu depan lebih bisa dipercaya. */
+    {
+      id: 'gemetar', number: '10', title: 'Pengamat yang Gemetar', grid: 'C2', place: 'Pos pengintai di lereng utara',
+      target: [300, 150], mark: 'Pos pengintai', radius: 100, friendly: false, nerve: 2, crew: 2, crewWord: 'pengintai', crewPlace: 'pos pengintai',
+      shells: 5, call: 'call10', order: 'order10',
+      request: 'GODAM atau TIRAI pada pos pengintai. Pengamat baru dan panik',
+      premise: 'Pengamat malam ini masih baru dan sudah panik: taksirannya bisa meleset jauh, bahkan terbalik arah. Foto regu depan lebih bisa dipercaya daripada suaranya. Hancurkan atau butakan pos pengintai di lereng utara. Lima peluru saja.',
+      accepts: {
+        Godam: {keys: ['postDown'], done: 'Pos pengintai hancur', win: 'Pos pengintai di lereng utara hancur.'},
+        Tirai: {keys: ['postBlind'], done: 'Pos pengintai dibutakan', win: 'Asap membutakan pos pengintai di lereng utara.'}
+      }
     }
   ];
   const api = {shells, missions, sites};

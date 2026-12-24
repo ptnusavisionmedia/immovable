@@ -139,7 +139,7 @@ for (const axis of ['short', 'long', 'left', 'right']) for (const meters of [60,
 
 // Misi baru: batas waktu, tahap, dan laras panas.
 for (const m of missions) {
-  if (m.limit) { assert(m.timeUp && radio.lines.timeUp, m.id + ': batas waktu tanpa teks'); assert(m.limit >= 120000); }
+  if (m.limit) { assert(m.timeUp && radio.lines[m.timeUpKey ?? 'timeUp'], m.id + ': batas waktu tanpa teks'); assert(m.limit >= 120000); }
   if (m.stages) {
     assert(m.stages.length >= 2 && m.stages.every(st => st.order && st.accepts && Object.keys(st.accepts).length), m.id + ': tahap tidak lengkap');
     for (const st of m.stages) assert(radio.lines[st.order], 'naskah hilang: ' + st.order);

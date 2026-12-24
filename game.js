@@ -29,7 +29,7 @@
   // Misi bertahap: data dasar ditimpa entri stages yang sedang berjalan.
   const stageDef = (base,i) => base.stages ? {...base, ...base.stages[i], stage:i, stageCount:base.stages.length} : base;
   // Satu malam: semua misi berurutan, satu persediaan peluru, jam berjalan sampai fajar.
-  const NIGHT = {stock:30, start:22*60, length:420, scale:8};
+  const NIGHT = {stock:40, start:22*60, length:420, scale:6};
   let night = null;
   const newNight = () => ({stock:NIGHT.stock, clock:0, toll:{civil:0, enemy:0, sites:[], godam:0}, results:[], dawn:false});
   const newMission = () => {
@@ -182,7 +182,7 @@
     mission.pending = null;
     mission.phase = 'lost';
     mission.lossText = {title:'Waktu habis', story:mission.base.timeUp};
-    post(['timeUp'],'Laporan akhir');
+    post([mission.base.timeUpKey ?? 'timeUp'],'Laporan akhir');
     refresh();
   }
 
@@ -1093,7 +1093,7 @@
     const weather = (text,value) => '<div class="weather-row"><span>'+text+'</span><b>'+value+'</b></div>';
     let html = '';
     const shellHelp = Object.entries(shellTypes).map(([name,type])=>weather(name+' · '+type.kind,type.effect)).join('');
-    if (kind === 'guide') html = '<p>1. Dengarkan perintah di radio: sasaran dan peluru yang diminta.<br>2. Di meja peta, seret benang dari turret ke sasaran, geser melawan angin, lalu catat.<br>3. Di stasiun pemuat, angkat peluru ke baki, dorong ke kamar, masukkan kantong mesiu sebanyak isian, lalu tutup sungsang.<br>4. Di panel bidik, putar engkol azimut dan elevasi dengan menahannya (ketuk untuk geser 0,1°), lalu tarik tuas setelah meriam diam. Sesudah menembak, meriam harus diisi lagi.<br>5. Kalau meleset, pengamat menaksir selisihnya. Taksirannya makin kasar kalau ia tegang atau panik. Minta foto lapangan (hanya dua per misi) untuk titik jatuh yang pasti, lalu koreksi dan tembak lagi.<br>6. Cuaca tidak diam. Angin bisa berubah di tengah misi, dan kabut hanyut di peta. Di kabut pekat pengamat makin tegang, foto tidak bisa diambil, dan cahaya Lentera menyempit; di celah kabut semuanya lebih mudah.<br>7. Godam mematikan. Pen pengamannya harus dicabut dulu di stasiun pemuat, dan setiap korban (warga di lingkaran hijau peta, juga awak musuh) dicatat di laporan akhir.<br>8. Turret ini tua. Sesekali engkol azimut macet, sungsang nyangkut, lampu padam, atau pendorong selip. Tombol stasiun yang berkedip merah menunjukkan tempat memperbaikinya dengan tangan.<br>9. Satu malam: semua misi berurutan dengan 30 peluru untuk semuanya. Jam berjalan dari pukul 22.00 dan fajar pukul 05.00 mengakhiri malam. Misi yang gagal tidak diulang, dan korban Godam terbawa sampai laporan fajar.<br>10. Laras panas melebarkan sebaran peluru; beri waktu mendingin. Sebagian misi punya batas waktu atau dua tahap.</p>'+help('Radio / Panel / Peta / Pemuat','1 / 2 / 3 / 4')+help('Pindah kontrol','Tab / Shift + Tab')+help('Engkol azimut / elevasi (tahan)','A · D / S · W')+help('Engkol terfokus (tahan)','Tombol panah')+help('Tarik tuas yang terfokus','Enter / Spasi')+help('Kembali ke kursi atau jeda','Esc')+'<div class="dialog-actions">'+primary('dismiss','Mengerti')+secondary('aim','Panduan bidik')+'</div>';
+    if (kind === 'guide') html = '<p>1. Dengarkan perintah di radio: sasaran dan peluru yang diminta.<br>2. Di meja peta, seret benang dari turret ke sasaran, geser melawan angin, lalu catat.<br>3. Di stasiun pemuat, angkat peluru ke baki, dorong ke kamar, masukkan kantong mesiu sebanyak isian, lalu tutup sungsang.<br>4. Di panel bidik, putar engkol azimut dan elevasi dengan menahannya (ketuk untuk geser 0,1°), lalu tarik tuas setelah meriam diam. Sesudah menembak, meriam harus diisi lagi.<br>5. Kalau meleset, pengamat menaksir selisihnya. Taksirannya makin kasar kalau ia tegang atau panik. Minta foto lapangan (hanya dua per misi) untuk titik jatuh yang pasti, lalu koreksi dan tembak lagi.<br>6. Cuaca tidak diam. Angin bisa berubah di tengah misi, dan kabut hanyut di peta. Di kabut pekat pengamat makin tegang, foto tidak bisa diambil, dan cahaya Lentera menyempit; di celah kabut semuanya lebih mudah.<br>7. Godam mematikan. Pen pengamannya harus dicabut dulu di stasiun pemuat, dan setiap korban (warga di lingkaran hijau peta, juga awak musuh) dicatat di laporan akhir.<br>8. Turret ini tua. Sesekali engkol azimut macet, sungsang nyangkut, lampu padam, atau pendorong selip. Tombol stasiun yang berkedip merah menunjukkan tempat memperbaikinya dengan tangan.<br>9. Satu malam: semua misi berurutan dengan 40 peluru untuk semuanya. Jam berjalan dari pukul 22.00 dan fajar pukul 05.00 mengakhiri malam. Misi yang gagal tidak diulang, dan korban Godam terbawa sampai laporan fajar.<br>10. Laras panas melebarkan sebaran peluru; beri waktu mendingin. Sebagian misi punya batas waktu atau dua tahap.</p>'+help('Radio / Panel / Peta / Pemuat','1 / 2 / 3 / 4')+help('Pindah kontrol','Tab / Shift + Tab')+help('Engkol azimut / elevasi (tahan)','A · D / S · W')+help('Engkol terfokus (tahan)','Tombol panah')+help('Tarik tuas yang terfokus','Enter / Spasi')+help('Kembali ke kursi atau jeda','Esc')+'<div class="dialog-actions">'+primary('dismiss','Mengerti')+secondary('aim','Panduan bidik')+'</div>';
     if (kind === 'aim') {
       const noted = playing ? mission.note : null;
       const range = noted ? noted.range : 4000, charge = smallestCharge(range) ?? 2;

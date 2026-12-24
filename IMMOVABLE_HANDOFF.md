@@ -1,6 +1,6 @@
 # Immovable — serah terima sesi
 
-**Checkpoint 9 Desember 2026 · v0.13 · stasiun pemuat, engkol manual, misi kawal konvoi, pengamat yang bisa salah, kabut dan cuaca, harga Godam, turret rewel.**
+**Checkpoint 9 Desember 2026 · v0.14 · stasiun pemuat, engkol manual, misi kawal konvoi, pengamat yang bisa salah, kabut dan cuaca, harga Godam, turret rewel.**
 
 Folder: akar repo ini. Buka `index.html`, atau `node server.cjs` lalu `http://127.0.0.1:4173/`.
 
@@ -106,3 +106,13 @@ Dengarkan suara dan atur laju/nada bila perlu; cek lisensi suara edge-tts sebelu
 - Malam: `NIGHT {stock:30, scale:8}`, semua misi dipakai.
 - Klip baru dibuat dengan `node tools/make-voice.cjs <kunci>` (mengirim naskah ke layanan suara Microsoft; lisensi belum dicek).
 - Cadangan versi sebelumnya ada di repo git; folder backup-v0.12 tidak dibuat.
+
+## Misi 08-10 dan arah mobile (v0.14)
+
+- Bidang baru `timeUpKey` (klip waktu habis per misi). `NIGHT {stock:40, scale:6}`.
+- Pengguna ingin versi mobile dan menimbang Godot. Aturan murni (`ballistics.js`, `convoy.js`, `weather.js`, `missions.js`, `radio-lines.js`) bisa dipindah ke GDScript/JSON; alur dan UI (`game.js`, `index.html`, `style.css`), renderer (`interior.js`), dan efek suara (`audio.js`) harus dibuat ulang.
+
+## Prototipe Godot
+
+- `godot/` (masuk `.vercelignore`). Mulai dari `godot/README.md`. Aturan di `scripts/game.gd`, UI di `scripts/main.gd`.
+- Mengubah `missions.js`, `radio-lines.js`, `ballistics.js`, atau `interior.js` berarti mengekspor ulang.

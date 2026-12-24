@@ -1,6 +1,6 @@
 # Immovable
 
-**Product Requirements Document · v0.13 · 19 Desember 2026**
+**Product Requirements Document · v0.14 · 24 Desember 2026**
 **Status** Prototipe misi Greyford
 **Produk** Game web 3D pemain tunggal · Bahasa Indonesia · Peramban desktop
 
@@ -237,3 +237,20 @@ Belum diverifikasi: satu malam penuh dengan bidikan sungguhan pada kecepatan asl
 Verifikasi 19 Desember 2026: `node tools/test.cjs` lulus (jangkauan tiap tahap, angin, sebaran laras panas, taruhan misi lumbung, klip). Di browser 1280×720: daftar tujuh misi, misi 07 dari tahap 1 (Tirai) ke tahap 2 sampai ringkasan menang, misi 06 hitung mundur dan kalah saat waktu habis, misi 05 menang dengan awak lumbung tercatat, laras berubah dari dingin ke hangat setelah tembakan.
 
 Belum diverifikasi: kecepatan bingkai nyata (panel browser di sesi ini hanya jalan sekitar 1–4 bingkai per detik, jadi adaptasi resolusi hanya terbukti bekerja, bukan seberapa banyak ia membantu di PC lemah), satu malam penuh dengan ketujuh misi, misi 05 dengan bidikan sungguhan (diuji dengan sasaran yang diselaraskan ke bidikan), misi 06 selesai menang, misi 07 dengan Godam di tahap 1, suara klip baru, dan keseimbangan angka (batas 4 menit, 8 peluru, laju panas).
+
+## 20. Versi 0.14 · misi 08-10
+
+- **08 Dusun Tua Mengungsi.** Dua tahap tanpa peluru mematikan: Tirai di jalan keluar, lalu Lentera di titik kumpul. Batas 5 menit untuk keduanya, 8 peluru.
+- **09 Dua Meriam di Lembah.** Dua meriam berurutan, masing-masing Godam atau Tirai, 9 peluru.
+- **10 Pengamat yang Gemetar.** Pengamat panik sejak awal, 5 peluru, satu pos pengintai.
+- Satu malam memuat kesepuluh misi: 40 peluru, jam berjalan 6 kali lebih cepat (sekitar 70 menit waktu main).
+
+Verifikasi 24 Desember 2026: `node tools/test.cjs` lulus. Di browser misi 08 dan 09 dimainkan dari tahap 1 sampai ringkasan menang, misi 10 sampai menang. Sasaran diselaraskan ke arah laras di halaman uji, jadi ketelitian bidikan, batas waktu 5 menit, dan keseimbangan belum teruji. Suara klip baru belum didengar.
+
+Temuan ponsel: di layar 844x390 panel stasiun tumpang tindih dengan kartu radio, tuas tembak berada di bawah lipatan, dan tombol stasiun terpotong. Versi web belum siap untuk ponsel.
+
+## 21. Prototipe Godot (ponsel)
+
+Folder `godot/`, Godot 4.7: misi 01 dengan kontrol sentuh. Ruang 3D, balistik, dan naskah diambil dari berkas web (`godot/tools/export-web-assets.cjs`). Rincian cakupan dan yang belum ada di `godot/README.md`.
+
+Verifikasi 24 Desember 2026: uji headless (balistik sama dengan web, alur menang dan kalah) dan permainan lewat sentuhan tiruan lulus di 1280x720 dan 19,5:9. Belum dicoba di ponsel asli, belum ada APK, suara belum didengar.
