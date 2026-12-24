@@ -48,9 +48,10 @@ static func elevation_for(charge: int, distance: float) -> float:
 	return el if el >= EL_MIN and el <= EL_MAX else -1.0
 
 
-static func random_wind(rng: RandomNumberGenerator) -> Dictionary:
-	var wind: Dictionary = WINDS[rng.randi() % WINDS.size()].duplicate()
-	var strong := rng.randf() < 0.5
+## random adalah Callable yang mengembalikan angka 0..1.
+static func random_wind(random: Callable) -> Dictionary:
+	var wind: Dictionary = WINDS[mini(int(random.call() * WINDS.size()), WINDS.size() - 1)].duplicate()
+	var strong: bool = random.call() < 0.5
 	wind["strength"] = "sedang" if strong else "lemah"
 	wind["drift"] = 160.0 if strong else 80.0
 	return wind
@@ -77,3 +78,7 @@ static func offset(point: Dictionary, target_x: float, target_y: float) -> Dicti
 	var dx: float = point.x - goal.x
 	var dy: float = point.y - goal.y
 	return {"along": dx * ux + dy * uy, "cross": dx * uy - dy * ux, "distance": sqrt(dx * dx + dy * dy)}
+
+
+static func wrap_degrees(value: float) -> float:
+	return fposmod(value, 360.0)

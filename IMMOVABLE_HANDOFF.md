@@ -112,7 +112,9 @@ Dengarkan suara dan atur laju/nada bila perlu; cek lisensi suara edge-tts sebelu
 - Bidang baru `timeUpKey` (klip waktu habis per misi). `NIGHT {stock:40, scale:6}`.
 - Pengguna ingin versi mobile dan menimbang Godot. Aturan murni (`ballistics.js`, `convoy.js`, `weather.js`, `missions.js`, `radio-lines.js`) bisa dipindah ke GDScript/JSON; alur dan UI (`game.js`, `index.html`, `style.css`), renderer (`interior.js`), dan efek suara (`audio.js`) harus dibuat ulang.
 
-## Prototipe Godot
+## Versi Godot
 
-- `godot/` (masuk `.vercelignore`). Mulai dari `godot/README.md`. Aturan di `scripts/game.gd`, UI di `scripts/main.gd`.
-- Mengubah `missions.js`, `radio-lines.js`, `ballistics.js`, atau `interior.js` berarti mengekspor ulang.
+- `godot/` (masuk `.vercelignore`). Mulai dari `godot/README.md`. Sudah 10 misi dan satu malam, mengikuti web.
+- Aturan di `scripts/game.gd` (nama fungsi mengikuti `game.js`), layar di `scripts/main.gd` dan `scripts/ui/`.
+- Mengubah `missions.js`, `radio-lines.js`, `ballistics.js`, `interior.js`, atau `audio.js` berarti mengekspor ulang. Mengubah aturan di `game.js`, `convoy.js`, `weather.js`, atau `ballistics.js` berarti mengubah berkas GDScript pasangannya juga; `tests/test_rules.gd` menangkap selisih balistik, konvoi, dan cuaca.
+- Belum dicoba di ponsel asli; APK butuh export templates, JDK 17, dan Android SDK.

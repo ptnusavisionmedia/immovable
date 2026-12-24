@@ -249,8 +249,8 @@ Verifikasi 24 Desember 2026: `node tools/test.cjs` lulus. Di browser misi 08 dan
 
 Temuan ponsel: di layar 844x390 panel stasiun tumpang tindih dengan kartu radio, tuas tembak berada di bawah lipatan, dan tombol stasiun terpotong. Versi web belum siap untuk ponsel.
 
-## 21. Prototipe Godot (ponsel)
+## 21. Versi Godot (ponsel)
 
-Folder `godot/`, Godot 4.7: misi 01 dengan kontrol sentuh. Ruang 3D, balistik, dan naskah diambil dari berkas web (`godot/tools/export-web-assets.cjs`). Rincian cakupan dan yang belum ada di `godot/README.md`.
+Folder `godot/`, Godot 4.7: seluruh isi versi web (10 misi, satu malam, konvoi, cuaca, foto lapangan, kerusakan turret) dengan kontrol sentuh. Ruang 3D, naskah, klip suara, ikon, dan angka acuan uji diambil dari berkas web (`godot/tools/export-web-assets.cjs`); aturan permainan ditulis ulang dalam GDScript. Cakupan dan bedanya dengan web ada di `godot/README.md`.
 
-Verifikasi 24 Desember 2026: uji headless (balistik sama dengan web, alur menang dan kalah) dan permainan lewat sentuhan tiruan lulus di 1280x720 dan 19,5:9. Belum dicoba di ponsel asli, belum ada APK, suara belum didengar.
+Verifikasi 24 Desember 2026: uji aturan (balistik, konvoi, dan cuaca sama dengan web; semua misi bisa dimenangkan) dan permainan lewat sentuhan tiruan lulus; tampilan dipotret di 1280x720 dan 19,5:9. Belum dicoba di ponsel asli, belum ada APK, suara belum didengar.
