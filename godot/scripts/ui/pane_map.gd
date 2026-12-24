@@ -26,6 +26,15 @@ func _build() -> void:
 	left.size_flags_stretch_ratio = 1.45
 	var right := Kit.column(grid, 4)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Kolom ketiga: tabel tembak tetap kelihatan tanpa menggulir.
+	var side := Kit.column(grid, 6)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.size_flags_stretch_ratio = 0.9
+	# Layar 16:9 tidak muat tiga kolom: tabel turun ke bawah tombol.
+	resized.connect(func():
+		var host: Node = grid if size.x >= 1000.0 else right
+		if side.get_parent() != host:
+			side.reparent.call_deferred(host))
 
 	sheet = MapSheet.new()
 	sheet.game = game
@@ -37,12 +46,12 @@ func _build() -> void:
 
 	_slider(right, "bearing", "Arah", 0.0, 359.5, 0.5)
 	_slider(right, "range", "Jarak", 500.0, 6500.0, 10.0)
-	record = Kit.button(right, "Catat bidikan", main.act.bind("record"), "", "log", 44)
-	to_panel = Kit.button(right, "Buka panel turret", main.act.bind("to-panel"), "Primary", "panel", 44)
-	aim_line = Kit.label(right, "", 14, Color("#ebc47c"))
+	record = Kit.button(right, "Catat bidikan", main.act.bind("record"), "", "log")
+	to_panel = Kit.button(right, "Buka panel turret", main.act.bind("to-panel"), "Primary", "panel")
+	aim_line = Kit.label(side, "", 14, Color("#ebc47c"))
 	table = FireTable.new()
-	right.add_child(table)
-	Kit.button(right, "Panduan bidik", main.act.bind("aim"), "", "book", 46)
+	side.add_child(table)
+	Kit.button(side, "Panduan bidik", main.act.bind("aim"), "", "book")
 
 
 func _slider(parent: Node, key: String, title: String, low: float, high: float, step: float) -> void:
@@ -53,8 +62,7 @@ func _slider(parent: Node, key: String, title: String, low: float, high: float, 
 	var controls := Kit.row(parent, 6)
 	for way in [-1, 1]:
 		# Tombol halus: di layar sentuh, geseran saja terlalu kasar untuk setengah derajat.
-		var nudge := Kit.button(controls, "‹" if way < 0 else "›", func(): _nudge(key, way * step), "", "", 44, false)
-		nudge.custom_minimum_size.x = 44
+		var nudge := Kit.button(controls, "‹" if way < 0 else "›", func(): _nudge(key, way * step), "", "", false)
 		nudges.append(nudge)
 	var slider := HSlider.new()
 	slider.min_value = low
@@ -62,7 +70,7 @@ func _slider(parent: Node, key: String, title: String, low: float, high: float, 
 	slider.step = step
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.custom_minimum_size.y = 36
+	slider.custom_minimum_size.y = Kit.TOUCH
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.value_changed.connect(func(value: float):
 		var plot: Dictionary = game.m.plot

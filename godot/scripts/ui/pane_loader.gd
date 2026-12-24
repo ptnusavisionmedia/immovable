@@ -25,16 +25,19 @@ func _build() -> void:
 	var choices := Kit.row(box, 7)
 	for name in Data.SHELLS:
 		var lethal: bool = Data.SHELLS[name].lethal
-		var button := Kit.button(choices, "%s\n%s" % [name, Data.SHELLS[name].kind], func(): game.set_load(name), "Lethal" if lethal else "Choice", "", 66)
+		var button := Kit.button(choices, "%s\n%s" % [name, Data.SHELLS[name].kind], func(): game.set_load(name), "Lethal" if lethal else "Choice", "")
 		button.toggle_mode = true
 		shells[name] = button
-	arm = Kit.button(box, "", main.act.bind("arm"), "Lethal", "", 52)
-	ram = Kit.button(box, "2 · Dorong peluru ke kamar", main.act.bind("ram"), "", "", 58)
-	bag = Kit.button(box, "", main.act.bind("bag"), "", "", 58)
-	breech = Kit.button(box, "", main.act.bind("breech"), "", "", 58)
-	unload = Kit.button(box, "Keluarkan semua dari kamar", main.act.bind("unload"), "", "", 48)
-	to_panel = Kit.button(box, "Ke panel bidik", main.act.bind("to-panel"), "Primary", "panel", 56)
-	summary_button = Kit.button(box, "Lihat ringkasan", main.act.bind("summary"), "", "", 52)
+	arm = Kit.button(box, "", main.act.bind("arm"), "Lethal", "")
+	# Langkah 2-4 sebaris, urut dari kiri, supaya semuanya terlihat tanpa menggulir.
+	var steps := Kit.row(box, 7)
+	ram = Kit.button(steps, "2 · Dorong\nke kamar", main.act.bind("ram"))
+	bag = Kit.button(steps, "", main.act.bind("bag"))
+	breech = Kit.button(steps, "", main.act.bind("breech"))
+	var after := Kit.row(box, 7)
+	unload = Kit.button(after, "Keluarkan semua", main.act.bind("unload"))
+	to_panel = Kit.button(after, "Ke panel bidik", main.act.bind("to-panel"), "Primary", "panel")
+	summary_button = Kit.button(box, "Lihat ringkasan", main.act.bind("summary"), "", "")
 
 
 func _refresh() -> void:
@@ -53,9 +56,9 @@ func _refresh() -> void:
 	arm.text = "Pen pengaman sudah dicabut" if load.armed else "Cabut pen pengaman · Godam mematikan"
 	arm.disabled = not game.can_arm()
 	ram.disabled = not game.can_ram()
-	bag.text = "3 · Masukkan kantong mesiu (%d/3)" % load.charge
+	bag.text = "3 · Mesiu\n(%d/3)" % load.charge
 	bag.disabled = not game.can_bag()
-	breech.text = "Buka sungsang" if load.closed else "4 · Tutup sungsang"
+	breech.text = "Buka\nsungsang" if load.closed else "4 · Tutup\nsungsang"
 	breech.disabled = not game.can_breech()
 	unload.disabled = not game.can_unload()
 	to_panel.visible = game.loaded() and game.editable()

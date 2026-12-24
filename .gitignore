@@ -3,3 +3,4 @@ backup-v*/
 node_modules/
 godot/.godot/
 godot/assets/raw/
+godot/build/

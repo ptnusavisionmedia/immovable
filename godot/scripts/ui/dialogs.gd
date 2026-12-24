@@ -27,13 +27,14 @@ func setup(owner_node) -> void:
 	add_child(frame)
 	var inner := Kit.column(frame, 8)
 	var top := Kit.row(inner, 8)
-	kicker = Kit.eyebrow(top, "", Kit.AMBER, 14)
-	kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kicker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var close := Kit.button(top, "", main.act.bind("dismiss"), "", "cross", 44, false)
-	close.custom_minimum_size.x = 48
+	# Judul sebaris dengan tombol silang supaya tombol besar tidak memakan tinggi isi.
+	var heading := Kit.column(top, 2)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	kicker = Kit.eyebrow(heading, "", Kit.AMBER, 14)
+	var close := Kit.button(top, "", main.act.bind("dismiss"), "", "cross", false)
 	close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title = Kit.label(inner, "", 30, Kit.CREAM, Kit.font("sans", 700))
+	title = Kit.label(heading, "", 30, Kit.CREAM, Kit.font("sans", 700))
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inner.add_child(scroll)
@@ -50,7 +51,7 @@ func _fit() -> void:
 		return
 	var width := minf(720.0, size.x - 32.0)
 	# Tinggi mengikuti isi sampai batas layar; selebihnya digulung.
-	var room := size.y - 190.0 - actions.get_combined_minimum_size().y
+	var room := size.y - 170.0 - actions.get_combined_minimum_size().y
 	scroll.custom_minimum_size = Vector2(width - 48.0, clampf(body.get_combined_minimum_size().y, 0.0, maxf(160.0, room)))
 	frame.custom_minimum_size = Vector2(width, 0)
 	frame.reset_size()
@@ -129,7 +130,7 @@ func _legend(text: String) -> void:
 
 
 func _action(text: String, action: String, variation := "", icon_name := "") -> void:
-	var button := Kit.button(actions, text, main.act.bind(action), variation, icon_name, 54, false)
+	var button := Kit.button(actions, text, main.act.bind(action), variation, icon_name, false)
 	button.custom_minimum_size.x = 170
 
 
@@ -193,7 +194,7 @@ func _brief(def: Dictionary) -> void:
 		list.add_theme_constant_override("v_separation", 6)
 		body.add_child(list)
 		for mission in game.missions:
-			var pick := Kit.button(list, "MISI %s · %s\n%s" % [mission.number, mission.grid, mission.title], func(): main.pick_mission(mission.id), "Choice", "", 62)
+			var pick := Kit.button(list, "MISI %s · %s\n%s" % [mission.number, mission.grid, mission.title], func(): main.pick_mission(mission.id), "Choice", "")
 			pick.toggle_mode = true
 			pick.set_pressed_no_signal(mission == game.selected)
 			pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -222,7 +223,7 @@ func _settings() -> void:
 	var slider := HSlider.new()
 	slider.max_value = 100
 	slider.value = roundf(main.audio.volume * 100.0)
-	slider.custom_minimum_size = Vector2(300, 48)
+	slider.custom_minimum_size = Vector2(300, Kit.TOUCH)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.value_changed.connect(func(value: float): main.set_preference("volume", value / 100.0))
@@ -231,7 +232,7 @@ func _settings() -> void:
 		var line := Kit.row(body, 14)
 		var label := Kit.line(line, entry[0], 19, Kit.COPY)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var toggle := Kit.button(line, "Ya" if entry[2] else "Tidak", Callable(), "Choice", "", 50, false)
+		var toggle := Kit.button(line, "Ya" if entry[2] else "Tidak", Callable(), "Choice", "", false)
 		toggle.custom_minimum_size.x = 120
 		toggle.toggle_mode = true
 		toggle.set_pressed_no_signal(entry[2])

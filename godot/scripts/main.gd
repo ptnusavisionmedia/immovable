@@ -14,10 +14,12 @@ const PANES := {
 	"map": preload("res://scripts/ui/pane_map.gd"),
 	"loader": preload("res://scripts/ui/pane_loader.gd"),
 }
-const PANE_WIDTH := {"radio": 520.0, "panel": 600.0, "map": 880.0, "loader": 520.0}
+const PANE_WIDTH := {"radio": 560.0, "panel": 760.0, "map": 1100.0, "loader": 600.0}
 const PAUSING := ["settings", "pause", "guide", "brief", "restart", "aim"]
-const TOP := 58.0
-const BOTTOM := 82.0
+const TOP := 96.0
+const BOTTOM := 98.0
+# Jarak tambahan di ponsel supaya sudut layar yang bulat tidak memakan tombol.
+const CORNER := 24.0
 const SETTINGS := "user://settings.cfg"
 
 var game := Game.new()
@@ -33,6 +35,11 @@ var panes := {}
 var stations := {}
 var pilot: Panel
 var caption: PanelContainer
+var safe_seen := Rect2i()
+var safe_wait := 0.0
+var mast_style: StyleBoxFlat
+var station_style: StyleBoxFlat
+var edges: TextureRect
 var caption_kind: Label
 var caption_source: Label
 var caption_text: Label
@@ -99,7 +106,7 @@ func _build() -> void:
 		var pane: PanelContainer = PANES[name].new()
 		shaky.add_child(pane)
 		pane.setup(self)
-		Kit.place(pane, [1, 0, 1, 1], [-PANE_WIDTH[name] - 8, TOP + 8, -8, -BOTTOM - 8])
+		Kit.place(pane, [1, 0, 1, 1], [-PANE_WIDTH[name] - 8, TOP + 4, -8, -BOTTOM - 4])
 		panes[name] = pane
 	_build_station_bar()
 
@@ -126,7 +133,7 @@ func _build_vignette() -> void:
 	texture.fill = GradientTexture2D.FILL_RADIAL
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.08, 0.5)
-	var edges := TextureRect.new()
+	edges = TextureRect.new()
 	edges.texture = texture
 	edges.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -142,8 +149,9 @@ func _bar(style: StyleBoxFlat) -> PanelContainer:
 
 
 func _build_masthead() -> void:
-	var style := Kit.box(Color("#121713"), Color("#363b30"), 16, 6, 0, 0)
+	var style := Kit.box(Color("#121713"), Color("#363b30"), 16, 4, 0, 0)
 	style.border_width_right = 0
+	mast_style = style
 	var bar := _bar(style)
 	root.add_child(bar)
 	Kit.place(bar, [0, 0, 1, 0], [0, 0, 0, TOP])
@@ -169,8 +177,7 @@ func _build_masthead() -> void:
 
 
 func _icon_button(parent: Node, icon_name: String, action: String) -> Button:
-	var button := Kit.button(parent, "", act.bind(action), "", icon_name, 46, false)
-	button.custom_minimum_size.x = 54
+	var button := Kit.button(parent, "", act.bind(action), "", icon_name, false)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return button
 
@@ -184,7 +191,7 @@ func _build_objective() -> void:
 	var card := Kit.card(objective_column, style, 2)
 	objective_kicker = Kit.eyebrow(card, "", Kit.AMBER, 13)
 	objective_text = Kit.label(card, "", 20, Kit.CREAM, Kit.font("sans", 600))
-	seat_back = Kit.button(objective_column, "◀  Pandangan kursi", act.bind("seat"), "", "", 50, false)
+	seat_back = Kit.button(objective_column, "◀  Pandangan kursi", act.bind("seat"), "", "", false)
 	seat_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	seat_back.custom_minimum_size.x = 210
 
@@ -193,7 +200,7 @@ func _build_caption() -> void:
 	caption = PanelContainer.new()
 	caption.add_theme_stylebox_override("panel", Kit.box(Color("#111811ef"), Color("#b59858"), 16, 10, 3))
 	shaky.add_child(caption)
-	Kit.place(caption, [0, 1, 0, 1], [16, -BOTTOM - 14, 496, -BOTTOM - 14])
+	Kit.place(caption, [0, 1, 0, 1], [16, -BOTTOM - 10, 496, -BOTTOM - 10])
 	caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var words := Kit.column(caption, 4)
 	var head := Kit.row(words, 10)
@@ -210,16 +217,18 @@ func _build_caption() -> void:
 	caption_kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	caption_kind.clip_text = true
-	var close := Kit.button(head, "×", act.bind("close-caption"), "", "", 40, false)
-	close.custom_minimum_size.x = 44
+	caption_kind.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var close := Kit.button(head, "×", act.bind("close-caption"), "Ghost", "", false)
+	close.add_theme_font_size_override("font_size", 36)
 	caption_text = Kit.label(words, "", 19, Color("#e7eadc"))
 	caption_controls = Kit.row(words, 8)
 
 
 func _build_station_bar() -> void:
-	var style := Kit.box(Color("#1c231b"), Color("#5c604a"), 16, 9, 0, 1)
+	var style := Kit.box(Color("#1c231b"), Color("#5c604a"), 16, 4, 0, 1)
 	style.border_width_right = 0
 	style.border_width_bottom = 0
+	station_style = style
 	var bar := _bar(style)
 	hud.add_child(bar)
 	Kit.place(bar, [0, 1, 1, 1], [0, -BOTTOM, 0, 0])
@@ -230,9 +239,9 @@ func _build_station_bar() -> void:
 	Kit.eyebrow(prompt, "Kursi operator", Color("#a8b199"), 12)
 	Kit.label(prompt, "Pilih stasiun", 19, Kit.CREAM, Kit.font("sans", 700))
 	for entry in [["radio", "Radio", "radio"], ["panel", "Panel", "panel"], ["map", "Peta", "map"], ["loader", "Pemuat", "shell"]]:
-		var button := Kit.button(line, entry[1], act.bind("to-" + entry[0]), "Station", entry[2], 62)
+		var button := Kit.button(line, entry[1], act.bind("to-" + entry[0]), "Station", entry[2])
 		button.toggle_mode = true
-		button.add_theme_font_size_override("font_size", 21)
+		button.add_theme_font_size_override("font_size", 23)
 		stations[entry[0]] = button
 	pilot = Panel.new()
 	pilot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -244,8 +253,21 @@ func _build_station_bar() -> void:
 	var space := Control.new()
 	space.custom_minimum_size.x = 30
 	line.add_child(space)
-	var log_button := Kit.button(line, "Log radio", act.bind("log"), "Ghost", "log", 62, false)
+	var log_button := Kit.button(line, "Log radio", act.bind("log"), "Ghost", "log", false)
 	log_button.custom_minimum_size.x = 160
+
+
+# Membalik ponsel 180 derajat memindahkan poni tanpa mengubah ukuran layar,
+# jadi size_changed tidak terpanggil.
+func _watch_safe_area(delta: float) -> void:
+	safe_wait -= delta
+	if safe_wait > 0.0 or not OS.has_feature("mobile"):
+		return
+	safe_wait = 0.5
+	var now := DisplayServer.get_display_safe_area()
+	if now != safe_seen:
+		safe_seen = now
+		_safe_area()
 
 
 func _safe_area() -> void:
@@ -258,8 +280,34 @@ func _safe_area() -> void:
 		var scale := screen / window
 		inset = Vector4(maxf(0, safe.position.x), maxf(0, safe.position.y),
 			maxf(0, window.x - safe.end.x), maxf(0, window.y - safe.end.y)) * Vector4(scale.x, scale.y, scale.x, scale.y)
+		inset.x = maxf(inset.x, CORNER)
+		inset.z = maxf(inset.z, CORNER)
+	_apply_insets(inset)
+
+
+## Isi (tombol dan teks) masuk ke area aman; latarnya tetap sampai tepi layar,
+## supaya sisi berkamera tidak terlihat terpotong. inset = kiri, atas, kanan, bawah.
+func _apply_insets(inset: Vector4) -> void:
+	var screen := get_viewport().get_visible_rect().size
 	root.position = Vector2(inset.x, inset.y)
 	root.size = screen - Vector2(inset.x + inset.z, inset.y + inset.w)
+	for bar in [mast_style, station_style, home.strip_style]:
+		bar.expand_margin_left = inset.x
+		bar.expand_margin_right = inset.z
+	mast_style.expand_margin_top = inset.y
+	station_style.expand_margin_bottom = inset.w
+	for full in [vignette, edges, dialogs]:
+		full.offset_left = -inset.x
+		full.offset_top = -inset.y
+		full.offset_right = inset.z
+		full.offset_bottom = inset.w
+	for backdrop in home.backdrops:
+		backdrop.offset_left = -inset.x
+		backdrop.offset_right = inset.z
+	# Panel stasiun menempel ke tepi kanan, bukan mengambang di sebelah kamera.
+	for name in panes:
+		var frame: StyleBoxFlat = panes[name].get_theme_stylebox("panel")
+		frame.expand_margin_right = inset.z + 8.0 if inset.z > 0.0 else 0.0
 	_layout.call_deferred()
 
 
@@ -504,13 +552,14 @@ func refresh() -> void:
 	elif m.phase == "retry" and station != "radio":
 		control = ["Buka radio", "to-radio"]
 	if not control.is_empty():
-		var button := Kit.button(caption_controls, control[0], act.bind(control[1]), "Primary", "", 46, false)
+		var button := Kit.button(caption_controls, control[0], act.bind(control[1]), "Primary", "", false)
 		button.custom_minimum_size.x = 200
 	caption_controls.visible = not control.is_empty()
 	_shrink_caption.call_deferred()
 
 
 func _process(delta: float) -> void:
+	_watch_safe_area(delta)
 	if not game.playing:
 		return
 	# Layar di belakang dialog ringkasan dan log tetap berjalan, seperti di web.

@@ -20,23 +20,25 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 6)
 	memo = Kit.paper(box, "Catatan bidik")
 	add_fix()
-	var grid := Kit.row(box, 14)
+	# Dua kolom: engkol di kiri, muatan dan tuas di kanan, supaya tuas tidak perlu digulir.
+	var split := Kit.row(box, 14)
+	var left := Kit.column(split, 6)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var right := Kit.column(split, 6)
+	right.custom_minimum_size.x = 230
+	var grid := Kit.row(left, 14)
 	for axis in ["az", "el"]:
 		_dial_block(grid, axis, "Azimut" if axis == "az" else "Elevasi")
-	var notes := Kit.row(box, 8)
-	muatan = Kit.paper(notes, "Muatan")
-	barrel = Kit.paper(notes, "Laras")
-	muatan[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	muatan[0].size_flags_stretch_ratio = 1.3
-	barrel[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var actions := Kit.row(box, 6)
-	Kit.button(actions, "Stasiun pemuat", main.act.bind("to-loader"), "", "shell", 44)
-	Kit.button(actions, "Panduan bidik", main.act.bind("aim"), "", "book", 44)
-	status = Kit.label(box, "", 16, Color("#c4c9b6"), Kit.font("mono", 600))
+	status = Kit.label(left, "", 16, Color("#c4c9b6"), Kit.font("mono", 600))
+	muatan = Kit.paper(right, "Muatan")
+	barrel = Kit.paper(right, "Laras")
 	lever = PullLever.new()
 	lever.game = game
-	box.add_child(lever)
-	summary_button = Kit.button(box, "Lihat ringkasan", main.act.bind("summary"), "", "", 52)
+	right.add_child(lever)
+	var actions := Kit.row(box, 6)
+	Kit.button(actions, "Stasiun pemuat", main.act.bind("to-loader"), "", "shell")
+	Kit.button(actions, "Panduan bidik", main.act.bind("aim"), "", "book")
+	summary_button = Kit.button(box, "Lihat ringkasan", main.act.bind("summary"), "", "")
 
 
 func _dial_block(parent: Node, axis: String, title: String) -> void:
@@ -60,7 +62,7 @@ func _dial_block(parent: Node, axis: String, title: String) -> void:
 	var names := ["◀ Kiri", "Kanan ▶"] if axis == "az" else ["▼ Turun", "Naik ▲"]
 	for i in 2:
 		var way := -1 if i == 0 else 1
-		var crank := Kit.button(steps, names[i], Callable(), "", "", 52)
+		var crank := Kit.button(steps, names[i], Callable(), "", "")
 		crank.mouse_filter = Control.MOUSE_FILTER_STOP
 		crank.button_down.connect(func(): game.start_crank(axis, way, "button:" + axis))
 		crank.button_up.connect(func(): game.stop_crank("button:" + axis))

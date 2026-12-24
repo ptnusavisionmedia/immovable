@@ -11,12 +11,20 @@ const RED := Color("#c4603f")
 const INK := Color("#30372a")
 const PAPER := Color("#c8c4a6")
 
+# Target sentuh terkecil. Di ponsel mendatar 720 satuan kira-kira 393 dp, jadi 88 satuan = 48 dp.
+const TOUCH := 88.0
+
 # Huruf web: Barlow, Barlow Condensed, IBM Plex Mono, dengan cadangan yang sama.
 const FONTS := {
 	"sans": ["Barlow", "Segoe UI", "Roboto", "Noto Sans", "sans-serif"],
 	"display": ["Impact", "Barlow Condensed", "Arial Narrow", "Roboto Condensed", "sans-serif-condensed"],
 	"mono": ["IBM Plex Mono", "Consolas", "Droid Sans Mono", "monospace"],
 	"serif": ["Georgia", "Noto Serif", "serif"],
+}
+# Android menjawab nama huruf yang tidak dikenalnya dengan Roboto biasa, jadi
+# daftar di atas berhenti di nama pertama. Di sana pakai nama keluarganya.
+const ANDROID_FONTS := {
+	"sans": "sans-serif", "display": "sans-serif-condensed", "mono": "monospace", "serif": "serif",
 }
 
 static var _fonts := {}
@@ -31,6 +39,11 @@ static func font(kind := "sans", weight := 400, spacing := 0) -> Font:
 			var base := SystemFont.new()
 			base.font_names = PackedStringArray(FONTS[kind])
 			base.font_weight = weight
+			if OS.has_feature("android"):
+				base.font_names = PackedStringArray([ANDROID_FONTS[kind]])
+				if kind == "display":
+					base.font_weight = 900
+					base.font_stretch = 75
 			result = base
 		else:
 			var spaced := FontVariation.new()
@@ -111,7 +124,8 @@ static func theme() -> Theme:
 	theme.set_color("font_disabled_color", "Button", Color("#edecda", 0.4))
 	theme.set_color("icon_disabled_color", "Button", Color("#edecda", 0.4))
 	theme.set_constant("h_separation", "Button", 10)
-	theme.set_constant("icon_max_width", "Button", 24)
+	theme.set_constant("icon_max_width", "Button", 32)
+	theme.set_font_size("font_size", "Button", 21)
 
 	var primary := box(GOLD, Color("#eebe6c"))
 	_variation(theme, "Primary", primary, box(Color("#fbca77"), Color("#ffde9f")), box(Color("#7d6236"), Color("#7d6236")), Color("#1a1d13"), Color("#1a1d13"))
@@ -126,9 +140,9 @@ static func theme() -> Theme:
 	theme.set_stylebox("slider", "HSlider", track)
 	theme.set_stylebox("grabber_area", "HSlider", box(Color("#8a743f"), Color("#8a743f"), 0, 4))
 	theme.set_stylebox("grabber_area_highlight", "HSlider", box(Color("#a98d4a"), Color("#a98d4a"), 0, 4))
-	var knob := _dot(34, Color("#e1b366"), Color("#3a3322"))
+	var knob := _dot(48, Color("#e1b366"), Color("#3a3322"))
 	for item in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		theme.set_icon(item, "HSlider", knob if item != "grabber_disabled" else _dot(34, Color("#6b6a5c"), Color("#33332b")))
+		theme.set_icon(item, "HSlider", knob if item != "grabber_disabled" else _dot(48, Color("#6b6a5c"), Color("#33332b")))
 	_theme = theme
 	return theme
 
@@ -159,11 +173,11 @@ static func eyebrow(parent: Node, text: String, color := AMBER, size := 14) -> L
 	return label(parent, text.to_upper(), size, color, font("mono", 600, 2))
 
 
-static func button(parent: Node, text: String, action: Callable, variation := "", icon_name := "", height := 52.0, expand := true) -> Button:
+static func button(parent: Node, text: String, action: Callable, variation := "", icon_name := "", expand := true) -> Button:
 	var made := Button.new()
 	made.text = text
 	made.theme_type_variation = variation
-	made.custom_minimum_size = Vector2(0, height)
+	made.custom_minimum_size = Vector2(TOUCH, TOUCH)
 	made.focus_mode = Control.FOCUS_NONE
 	# PASS: geser jari di atas tombol tetap menggulung panel.
 	made.mouse_filter = Control.MOUSE_FILTER_PASS

@@ -36,7 +36,7 @@ func head(number: String, title: String) -> void:
 
 
 func add_fix() -> void:
-	fix_button = Kit.button(box, "", main.act.bind("fix"), "Alert", "", 56)
+	fix_button = Kit.button(box, "", main.act.bind("fix"), "Alert", "")
 
 
 func refresh() -> void:

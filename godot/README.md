@@ -20,23 +20,65 @@ Buka `godot/project.godot` di Godot, lalu tekan F5. Klik mouse berlaku sebagai s
 ## Bedanya dengan web
 
 - Stasiun tampil sebagai panel di sisi layar dengan bilah stasiun di bawah.
-- Huruf memakai huruf bawaan sistem (Barlow/Segoe UI, Impact, Consolas). Berkas huruf belum disertakan, jadi tampilannya bisa beda antar perangkat.
+- Huruf memakai huruf bawaan sistem (Barlow/Segoe UI, Impact, Consolas). Di Android: Roboto, Roboto Condensed, dan Droid Sans Mono. Berkas huruf belum disertakan, jadi tampilannya bisa beda antar perangkat.
 - Ruang 3D tidak punya cadangan Canvas; perlu OpenGL ES 3.
 - Efek suara direkam dari sintesis `audio.js`, bukan disintesis saat main.
 
 ## Belum diperiksa
 
-- Belum pernah dicoba di ponsel asli, jadi ukuran tombol, performa, dan area aman (poni) belum terbukti.
+- Di Redmi Note 13 5G (Android 15) APK debug terpasang dan jalan, dan tombol serta teks menghindari lubang kamera, sedangkan latar bilah, sampul, dan dialog tetap sampai tepi layar (`_apply_insets` di `main.gd`). Area aman diperiksa ulang tiap setengah detik supaya ikut pindah kalau ponsel dibalik. Baru layar awal yang dilihat di ponsel; layar dalam misi, performa, panas, dan tombol kembali belum.
+- Semua tombol dan penggeser sudah dibuat minimal 48 dp (`Kit.TOUCH`), diukur di komputer pada ukuran layar ponsel itu; di ponselnya baru layar awal yang dicek (tombol 131 px ≈ 48 dp). Belum dicoba dengan jempol saat bermain. Teks kecil (label bilah atas, judul kartu) belum dibesarkan.
 - Suara belum didengar telinga manusia.
 - Kemajuan misi tidak disimpan (web juga tidak). Yang disimpan hanya pengaturan.
 
 ## Membuat APK
 
-Komputer ini belum siap. Perlu:
+Sekali saja per komputer:
 
-1. Pasang export templates 4.7.2 (Editor → Manage Export Templates → Install from File).
-2. Pasang JDK 17 dan Android SDK, lalu isi path keduanya di Editor Settings → Export → Android.
-3. Project → Export → Add → Android.
+1. Pasang export templates 4.7.2: Editor → Manage Export Templates → Install from File, pilih `.tpz`.
+2. Ekstrak JDK 17 (Temurin, zip) ke `%LOCALAPPDATA%\Programs\Java\`.
+3. Susun Android SDK di `%LOCALAPPDATA%\Android\Sdk\`:
+   - `platform-tools\` dari zip platform-tools.
+   - `cmdline-tools\latest\` dari zip command-line tools.
+   - `build-tools\36.1.0\` lewat perintah di bawah (menyetujui lisensi Android SDK). Sintaks lama `sdkmanager "build-tools;36.1.0"` sekarang gagal dengan "Package not found".
+
+```powershell
+$env:JAVA_HOME = (Get-ChildItem "$env:LOCALAPPDATA\Programs\Java" -Directory)[0].FullName; & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\android.exe" "--sdk=$env:LOCALAPPDATA\Android\Sdk" sdk install build-tools/36.1.0
+```
+
+4. Di Godot: Editor Settings → Export → Android, isi **Java SDK Path** dan **Android SDK Path**.
+
+NDK, CMake, dan paket `platforms` tidak perlu karena tidak memakai Gradle. Preset "Android" sudah ada di `export_presets.cfg`. Keystore debug dibuat otomatis oleh Godot di `%APPDATA%\Godot\keystores\`, di luar repo. Jangan taruh keystore atau kata sandi di repo.
+
+Membuat APK (hasilnya `godot/build/immovable-debug.apk`, tidak masuk git):
+
+```powershell
+godot --headless --path godot --export-debug Android build/immovable-debug.apk
+```
+
+## Memasang di ponsel
+
+1. Di ponsel, aktifkan Opsi pengembang lalu **USB debugging**. Di Xiaomi/Redmi/POCO aktifkan juga **Instal via USB**.
+2. Colok USB, lalu ketuk **Izinkan** saat ponsel bertanya soal debugging USB.
+3. Pasang (atau salin APK ke ponsel dan buka dari pengelola berkas):
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r godot\build\immovable-debug.apk
+```
+
+Kalau `adb install` gagal dengan `INSTALL_FAILED_USER_RESTRICTED` (ponsel Xiaomi menolak pemasangan lewat USB walau sudah dicoba ulang), salin APK ke ponsel lalu pasang dari File Manager → Download:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" push godot\build\immovable-debug.apk /sdcard/Download/
+```
+
+Melihat log game saja, saat game sedang berjalan:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"; & $adb logcat "--pid=$(& $adb shell pidof com.example.immovable)"
+```
+
+Nama paket `com.example.immovable` hanya untuk uji coba. Ganti sebelum terbit di Play Store.
 
 ## Susunan
 

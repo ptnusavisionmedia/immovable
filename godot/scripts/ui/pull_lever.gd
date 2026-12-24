@@ -11,7 +11,7 @@ var shown := [-1.0, false]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(0, 56)
+	custom_minimum_size = Vector2(0, Kit.TOUCH)
 
 
 func _process(_delta: float) -> void:
