@@ -182,11 +182,37 @@
       if (this.audible) this.playMessage();
     }
 
+    // Satu elemen Audio per klip, diunduh sebelum dibutuhkan; klip berikutnya sudah siap saat yang sekarang selesai.
+    warm(key) {
+      this.clips ??= new Map();
+      let clip = this.clips.get(key);
+      if (!clip) {
+        clip = new Audio();
+        clip.preload = 'auto';
+        clip.src = new URL('audio/' + key + '.mp3', assetBase).href;
+        this.clips.set(key, clip);
+      }
+      return clip;
+    }
+
+    // Unduh seluruh naskah sedikit demi sedikit saat permainan sedang diam.
+    warmAll(keys) {
+      if (this.warming) return;
+      this.warming = true;
+      let index = 0;
+      const step = () => {
+        for (let n = 0; n < 5 && index < keys.length; n++) this.warm(keys[index++]);
+        if (index < keys.length) setTimeout(step, 400);
+      };
+      setTimeout(step, 2500);
+    }
+
     playMessage() {
       const keys = this.message;
       if (!keys || !this.audible) return;
       const version = ++this.speechVersion;
       let index = 0;
+      keys.forEach(key => this.warm(key));
       const finish = () => {
         this.playback = null;
         this.message = null;
@@ -196,7 +222,8 @@
       const next = () => {
         if (version !== this.speechVersion) return;
         if (index >= keys.length) return finish();
-        const clip = new Audio(new URL('audio/' + keys[index++] + '.mp3', assetBase).href);
+        const clip = this.warm(keys[index++]);
+        try { clip.currentTime = 0; } catch { /* Belum siap, mulai dari awal. */ }
         let done = false;
         const advance = () => { if (!done) { done = true; next(); } };
         this.playback = clip;

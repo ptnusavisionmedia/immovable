@@ -59,6 +59,43 @@
       smoke: {radius: 280, blind: 220, seconds: 90},   // blind: asap sedekat ini dari meriam membutakannya
       hit: {first: 12, every: 22},                     // detik terbuka sampai truk pertama kena, lalu jedanya
       blast: {friendly: 300, gun: 110}
+    },
+    /* Ketelitian: lumbung musuh tepat di sebelah gudang pengungsi (nearSite). Meleset ke arah gudang memakan korban warga. */
+    {
+      id: 'lumbung', number: '05', title: 'Lumbung di Tepi Pengungsi', grid: 'D4', place: 'Lumbung amunisi di sebelah gudang pengungsi',
+      target: [526, 330], mark: 'Lumbung amunisi', radius: 100, friendly: false, nerve: 1, crew: 4, crewWord: 'penjaga lumbung', crewPlace: 'lumbung amunisi',
+      nearSite: 'Gudang', call: 'call5', order: 'order5',
+      request: 'GODAM, tepat di lumbung. Gudang pengungsi tepat di sebelahnya',
+      premise: 'Musuh menimbun amunisi di sebuah lumbung, persis di barat laut gudang pengungsi. Hanya Godam yang bisa menghabiskannya, tetapi peluru yang jatuh beberapa ratus meter ke arah gudang akan jatuh di atas orang-orang yang berlindung di sana. Hitung dengan teliti dan jangan terburu-buru. Laras yang panas menyebarkan tembakan.',
+      accepts: {Godam: {keys: ['depotHit'], done: 'Lumbung amunisi telah dihancurkan', win: 'Godam meledakkan lumbung amunisi musuh. Apinya naik tinggi di atas Greyford.'}}
+    },
+    /* Waktu: limit (ms) sejak perintah diterima. Jarak terjauh turret dengan angin yang ikut membelokkan peluru. */
+    {
+      id: 'patroli', number: '06', title: 'Lampu Terakhir', grid: 'E4', place: 'Tepi hutan paling timur',
+      target: [648, 296], mark: 'Regu patroli', radius: 110, friendly: true, nerve: 1, limit: 240000, call: 'call6', order: 'order6',
+      request: 'LENTERA, tepat di atas regu. Waktu empat menit',
+      premise: 'Regu patroli tersesat jauh di timur dan sebentar lagi masuk jalur musuh. Kirim Lentera tepat di atas mereka dengan isian penuh sebelum empat menit habis. Ini jarak terjauh turret, dan angin ikut membelokkan peluru.',
+      timeUp: 'Empat menit habis. Regu patroli sudah masuk jalur musuh dan tidak terlihat lagi.',
+      accepts: {Lentera: {keys: ['patrolLit'], done: 'Regu patroli menemukan jalan pulang', win: 'Lentera di atas tepi hutan timur memandu regu patroli pulang sebelum waktunya habis.'}}
+    },
+    /* Bertahap: setiap entri stages menimpa data dasar. Sasaran pertama selesai, perintah berikutnya masuk, persediaan peluru terbawa. */
+    {
+      id: 'jembatan', number: '07', title: 'Jembatan dan Penjaganya', grid: 'B3–C3', place: 'Sungai Kelabu dan sarang senapan di sisi utara',
+      target: [330, 215], mark: 'Sarang senapan', radius: 100, friendly: false, shells: 8, call: 'call7', order: 'order7',
+      request: 'Dua pekerjaan berurutan: sarang senapan, lalu jembatan',
+      premise: 'Regu tandu harus menyeberangi Sungai Kelabu malam ini, tetapi sebuah sarang senapan menjaga ujung jembatan. Bungkam atau butakan sarang itu dahulu, lalu tutup jembatan dengan asap. Delapan peluru untuk dua pekerjaan.',
+      accepts: {},
+      stages: [
+        {grid: 'C3', place: 'Sarang senapan, sisi utara jembatan', target: [330, 215], mark: 'Sarang senapan', radius: 100, friendly: false, nerve: 1,
+          crew: 3, crewWord: 'awak senapan', crewPlace: 'sarang senapan', order: 'order7', request: 'GODAM atau TIRAI pada sarang senapan',
+          accepts: {
+            Godam: {keys: ['nestDown'], done: 'Sarang senapan dibungkam', win: 'Sarang senapan dibungkam.'},
+            Tirai: {keys: ['nestBlind'], done: 'Sarang senapan dibutakan', win: 'Sarang senapan dibutakan.'}
+          }},
+        {grid: 'B3', place: 'Jembatan Sungai Kelabu', target: [278, 272], mark: 'Jembatan', radius: 120, friendly: true, nerve: 0, crew: 0,
+          order: 'order7b', request: 'TIRAI, tepat di jembatan. Jangan Godam',
+          accepts: {Tirai: {keys: ['bridgeDone'], done: 'Regu tandu telah menyeberang', win: 'Sarang senapan sudah lumpuh dan asap menutup jembatan. Regu tandu menyeberang dengan selamat.'}}}
+      ]
     }
   ];
   const api = {shells, missions, sites};

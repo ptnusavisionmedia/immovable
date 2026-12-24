@@ -96,7 +96,7 @@ kbd{font:600 .74rem/1.3 var(--mono);background:#151b14;color:#cbd1ba;border:1px 
 .station-bar button.alert{border-color:#c4603f;color:#f1c9b8;animation:alert 1s steps(2) infinite}
 @keyframes alert{50%{background:#4a2a20}}
 .mini-button.fault-fix{border-color:#c4603f;background:#4a2a20;color:#f6d9cc;margin:6px 0}
-#space.blackout #interior{filter:brightness(.26)}
+#space.blackout .scene-vignette{background:rgba(4,5,4,.74)}
 #space.blackout .station-pane>*:not(.fault-fix):not(.station-head){opacity:.16}
 .station-bar .log-link{margin-left:auto;background:transparent;font-size:.85rem;padding:0 14px}
 .pilot{width:7px;height:7px;background:#56614d;box-shadow:none}.pilot.on{background:#f1bb62;box-shadow:0 0 8px #f4ab4b}

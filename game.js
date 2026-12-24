@@ -26,15 +26,17 @@
 
   const pick = list => list[Math.floor(Math.random()*list.length)];
   let selected = missions[0];
-  // Satu malam: keempat misi berurutan, satu persediaan peluru, jam berjalan sampai fajar.
-  const NIGHT = {stock:20, start:22*60, length:420, scale:12};
+  // Misi bertahap: data dasar ditimpa entri stages yang sedang berjalan.
+  const stageDef = (base,i) => base.stages ? {...base, ...base.stages[i], stage:i, stageCount:base.stages.length} : base;
+  // Satu malam: semua misi berurutan, satu persediaan peluru, jam berjalan sampai fajar.
+  const NIGHT = {stock:30, start:22*60, length:420, scale:8};
   let night = null;
   const newNight = () => ({stock:NIGHT.stock, clock:0, toll:{civil:0, enemy:0, sites:[], godam:0}, results:[], dawn:false});
   const newMission = () => {
     const az = Math.round(150 + Math.random()*120);
     const wind = ballistics.randomWind();
     return {
-      def:selected, outcome:null, failed:null,
+      base:selected, def:stageDef(selected,0), outcome:null, failed:null, heat:0, crewPaid:{}, stageDone:[],
       phase:'call', view:'seat', wind, weather:weatherRules.create(wind),
       plot:{bearing:40, range:2000}, note:null,
       // tray: peluru di baki; shell dan charge: yang sudah di kamar; closed: blok sungsang.
@@ -142,12 +144,16 @@
     if (!over() && mission.phase !== 'call') weatherTick(Math.min(dt,5000));
     if (!over() && mission.phase !== 'call') faultTick();
     if (night && !over() && dawnLeft() <= 0) dawn();
+    mission.heat = Math.max(0,mission.heat-Math.min(dt,250)/28000);
+    if (mission.base.limit && !over() && mission.phase !== 'call' && mission.elapsed-mission.startedAt >= mission.base.limit) timeUp();
     // Pesan yang masuk di luar alur biasa (cuaca, konvoi) harus tampil di stasiun radio.
     if (mission.log.length !== shownLog) { shownLog = mission.log.length; if (mission.view === 'radio' && !over()) refresh(); }
     const second = Math.floor(mission.elapsed/1000);
     if (second !== lastSecond) {
       lastSecond = second;
-      $('#footer-right').textContent = mission.convoy ? 'KABUT TERANGKAT  ' + clockText(fogLeft()) : (night ? 'PUKUL ' + nightClock() + ' · FAJAR 05.00' : 'WAKTU MISI  ' + clockText(mission.elapsed));
+      const limit = mission.base.limit && mission.phase !== 'call' && !over() ? ' · SISA WAKTU ' + clockText(Math.max(0,mission.base.limit-(mission.elapsed-mission.startedAt))) : '';
+      $('#footer-right').textContent = (mission.convoy ? 'KABUT TERANGKAT  ' + clockText(fogLeft()) : (night ? 'PUKUL ' + nightClock() + ' · FAJAR 05.00' : 'WAKTU MISI  ' + clockText(mission.elapsed))) + limit;
+      const heat = $('#heat-read'); if (heat) heat.textContent = heatText();
     }
   }
 
@@ -165,7 +171,20 @@
     const minutes = Math.floor(NIGHT.start + Math.min(NIGHT.length, nightMs()/1000*NIGHT.scale/60)) % 1440;
     return String(Math.floor(minutes/60)).padStart(2,'0')+'.'+String(minutes%60).padStart(2,'0');
   };
-  const nextCall = () => night && !night.dawn && night.stock > 0 ? missions[missions.indexOf(mission.def)+1] : null;
+  const nextCall = () => night && !night.dawn && night.stock > 0 ? missions[missions.indexOf(mission.base)+1] : null;
+
+  // Laras yang baru menembak menyebarkan peluru; panasnya turun pelan selama menunggu.
+  const heatSpread = () => 1+.4*Math.max(0,mission.heat-1.4);
+  const heatText = () => (mission.heat<.6 ? 'dingin' : mission.heat<1.4 ? 'hangat' : mission.heat<2.4 ? 'panas' : 'membara')+' · sebaran ±'+Math.round(28*heatSpread())+' m';
+
+  function timeUp() {
+    mission.flights = [];
+    mission.pending = null;
+    mission.phase = 'lost';
+    mission.lossText = {title:'Waktu habis', story:mission.base.timeUp};
+    post(['timeUp'],'Laporan akhir');
+    refresh();
+  }
 
   function dawn() {
     mission.flights = [];
@@ -187,7 +206,7 @@
     night.toll.enemy += mission.toll.enemy;
     night.toll.godam += mission.shots.filter(s=>shellTypes[s.shell].lethal).length;
     mission.toll.sites.forEach(name => { if (!night.toll.sites.includes(name)) night.toll.sites.push(name); });
-    night.results.push({def:mission.def, won:mission.phase==='won', used:mission.shots.length, trucks:mission.convoy ? (mission.phase==='won' ? mission.convoy.trucks : 0) : null});
+    night.results.push({def:mission.base, won:mission.phase==='won', used:mission.shots.length, trucks:mission.convoy ? (mission.phase==='won' ? mission.convoy.trucks : 0) : null});
   }
 
   /* ---- Turret tua yang rewel: satu kerusakan pada satu waktu, diperbaiki dengan tangan di stasiunnya. ---- */
@@ -240,7 +259,12 @@
   const fogAt = () => weatherRules.density(mission.weather, mission.convoy ? convoyRules.pointAt(mission.def,mission.convoy.s) : mission.def.target);
   const weatherText = () => '<b>KARTU CUACA</b>Angin dari '+mission.wind.from+', '+mission.wind.strength+'. Peluru terdorong ke '+mission.wind.to+' ±'+mission.wind.drift+' m pada jarak 4 km. Bidik ke arah datangnya angin; angin bisa berubah.'+
     (mission.phase==='call' ? '' : '<br>Kabut di '+(mission.convoy?'konvoi':'sasaran')+': <em>'+fogNames[fogAt()]+'</em> · '+fogEffects[fogAt()]+'.');
-  const fogLayer = () => mission.weather.blobs.map(b=>'<circle class="fog-'+b.kind+'"'+(b.kind==='dense'?' filter="url(#fog-blur)"':'')+' cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="'+b.r.toFixed(1)+'"/>').join('');
+  // Satu filter kabur untuk seluruh gumpalan tebal, bukan satu per gumpalan.
+  const fogLayer = () => {
+    const circle = b => '<circle class="fog-'+b.kind+'" cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="'+b.r.toFixed(1)+'"/>';
+    const blobs = mission.weather.blobs;
+    return '<g filter="url(#fog-blur)">'+blobs.filter(b=>b.kind==='dense').map(circle).join('')+'</g>'+blobs.filter(b=>b.kind!=='dense').map(circle).join('');
+  };
 
   function weatherTick(dt) {
     const sky = mission.weather;
@@ -391,7 +415,8 @@
       grief.keys.push(site.clip);
       grief.note += ' · korban warga di '+site.name;
     }
-    if (def.crew && !toll.enemy && meters(def.target) <= (def.blast?.gun ?? def.radius)) toll.enemy = def.crew;
+    const crewKey = def.id+':'+(def.stage ?? 0);
+    if (def.crew && !mission.crewPaid[crewKey] && meters(def.target) <= (def.blast?.gun ?? def.radius)) { mission.crewPaid[crewKey] = 1; toll.enemy += def.crew; toll.crewWord = def.crewWord; toll.crewPlace = def.crewPlace; }
     return grief;
   }
 
@@ -432,7 +457,16 @@
     mission.pending = null;
     result.keys.unshift(...grief.keys);
     shot.report = result.short+grief.note;
-    if (result.hit) { mission.phase = 'won'; mission.outcome = result.outcome; }
+    if (result.hit && mission.def.stage < mission.def.stageCount-1) {
+      // Tahap selesai: perintah berikutnya masuk, peluru yang tersisa terbawa.
+      mission.stageDone.push(result.outcome.done);
+      mission.def = stageDef(mission.base,mission.def.stage+1);
+      mission.phase = 'order';
+      mission.note = null;
+      result.keys.push(mission.def.order);
+      result.stage = true;
+    }
+    else if (result.hit) { mission.phase = 'won'; mission.outcome = result.outcome; }
     else if (result.fail) { mission.phase = 'lost'; mission.failed = result.fail; }
     else if (mission.shells === 0) { mission.phase = 'lost'; result.keys.push('out'); }
     else {
@@ -440,7 +474,7 @@
       // Foto dari regu depan menyusul laporan; pengamat menyebutnya sekali saja.
       result.keys.push(shot.n === 1 ? 'photo' : mission.shells === 1 ? 'last' : pick(['again1','again2']));
     }
-    post(result.keys,'Laporan akhir');
+    post(result.keys,result.stage ? 'Tahap '+mission.def.stage+' selesai' : 'Laporan akhir');
     refresh();
   }
 
@@ -521,6 +555,8 @@
     sound.reset();
     sound.unlock();
     mission = newMission();
+    sound.warm(mission.def.call); sound.warm(mission.def.order);
+    sound.warmAll(Object.keys(window.GreyfordRadio.lines));
     $('#objective-kicker').innerHTML = '<i></i> '+(night?'SATU MALAM · ':'')+'MISI '+mission.def.number+' · '+mission.def.title.toUpperCase();
     playing = true;
     paused = false;
@@ -644,7 +680,9 @@
     turning=null;
     const shot = {n:mission.shots.length+1, az:mission.act.az, el:mission.act.el,
       charge:mission.load.charge, shell:mission.load.shell, report:null};
-    shot.impact = ballistics.impact(shot,mission.wind);
+    shot.spread = heatSpread();
+    shot.impact = ballistics.impact(shot,mission.wind,Math.random,shot.spread);
+    mission.heat += shot.charge===3 ? 1.25 : 1;
     mission.shots.push(shot);
     mission.shells--;
     // Sungsang tetap tertutup dan kosong: operator harus ke pemuat untuk mengisi lagi.
@@ -920,6 +958,7 @@
       '<div class="paper-note slim"><b>CATATAN BIDIK</b>'+memo+'</div>'+
       fixButton('panel')+'<div class="gun-grid">'+dialBlock('az','Azimut')+dialBlock('el','Elevasi')+'</div>'+
       '<div class="paper-note slim load-note"><b>MUATAN</b>'+loadText()+'</div>'+
+      '<div class="paper-note slim"><b>LARAS</b><span id="heat-read">'+heatText()+'</span></div>'+
       '<div class="breech-row">'+action('to-loader',icon('shell')+' Stasiun pemuat')+action('aim',icon('book')+' Panduan bidik')+'</div>'+
       '<span class="status-line" id="mechanical-status" aria-live="polite">'+readinessText()+'</span>'+
       '<button class="button primary wide lever-button" data-action="shoot"'+(!ready()?' disabled':'')+'><span class="lever-slot" aria-hidden="true"><i></i></span>Tarik tuas tembak</button>'+
@@ -1054,7 +1093,7 @@
     const weather = (text,value) => '<div class="weather-row"><span>'+text+'</span><b>'+value+'</b></div>';
     let html = '';
     const shellHelp = Object.entries(shellTypes).map(([name,type])=>weather(name+' · '+type.kind,type.effect)).join('');
-    if (kind === 'guide') html = '<p>1. Dengarkan perintah di radio: sasaran dan peluru yang diminta.<br>2. Di meja peta, seret benang dari turret ke sasaran, geser melawan angin, lalu catat.<br>3. Di stasiun pemuat, angkat peluru ke baki, dorong ke kamar, masukkan kantong mesiu sebanyak isian, lalu tutup sungsang.<br>4. Di panel bidik, putar engkol azimut dan elevasi dengan menahannya (ketuk untuk geser 0,1°), lalu tarik tuas setelah meriam diam. Sesudah menembak, meriam harus diisi lagi.<br>5. Kalau meleset, pengamat menaksir selisihnya. Taksirannya makin kasar kalau ia tegang atau panik. Minta foto lapangan (hanya dua per misi) untuk titik jatuh yang pasti, lalu koreksi dan tembak lagi.<br>6. Cuaca tidak diam. Angin bisa berubah di tengah misi, dan kabut hanyut di peta. Di kabut pekat pengamat makin tegang, foto tidak bisa diambil, dan cahaya Lentera menyempit; di celah kabut semuanya lebih mudah.<br>7. Godam mematikan. Pen pengamannya harus dicabut dulu di stasiun pemuat, dan setiap korban (warga di lingkaran hijau peta, juga awak musuh) dicatat di laporan akhir.<br>8. Turret ini tua. Sesekali engkol azimut macet, sungsang nyangkut, lampu padam, atau pendorong selip. Tombol stasiun yang berkedip merah menunjukkan tempat memperbaikinya dengan tangan.<br>9. Satu malam: keempat misi berurutan dengan 20 peluru untuk semuanya. Jam berjalan dari pukul 22.00 dan fajar pukul 05.00 mengakhiri malam. Misi yang gagal tidak diulang, dan korban Godam terbawa sampai laporan fajar.</p>'+help('Radio / Panel / Peta / Pemuat','1 / 2 / 3 / 4')+help('Pindah kontrol','Tab / Shift + Tab')+help('Engkol azimut / elevasi (tahan)','A · D / S · W')+help('Engkol terfokus (tahan)','Tombol panah')+help('Tarik tuas yang terfokus','Enter / Spasi')+help('Kembali ke kursi atau jeda','Esc')+'<div class="dialog-actions">'+primary('dismiss','Mengerti')+secondary('aim','Panduan bidik')+'</div>';
+    if (kind === 'guide') html = '<p>1. Dengarkan perintah di radio: sasaran dan peluru yang diminta.<br>2. Di meja peta, seret benang dari turret ke sasaran, geser melawan angin, lalu catat.<br>3. Di stasiun pemuat, angkat peluru ke baki, dorong ke kamar, masukkan kantong mesiu sebanyak isian, lalu tutup sungsang.<br>4. Di panel bidik, putar engkol azimut dan elevasi dengan menahannya (ketuk untuk geser 0,1°), lalu tarik tuas setelah meriam diam. Sesudah menembak, meriam harus diisi lagi.<br>5. Kalau meleset, pengamat menaksir selisihnya. Taksirannya makin kasar kalau ia tegang atau panik. Minta foto lapangan (hanya dua per misi) untuk titik jatuh yang pasti, lalu koreksi dan tembak lagi.<br>6. Cuaca tidak diam. Angin bisa berubah di tengah misi, dan kabut hanyut di peta. Di kabut pekat pengamat makin tegang, foto tidak bisa diambil, dan cahaya Lentera menyempit; di celah kabut semuanya lebih mudah.<br>7. Godam mematikan. Pen pengamannya harus dicabut dulu di stasiun pemuat, dan setiap korban (warga di lingkaran hijau peta, juga awak musuh) dicatat di laporan akhir.<br>8. Turret ini tua. Sesekali engkol azimut macet, sungsang nyangkut, lampu padam, atau pendorong selip. Tombol stasiun yang berkedip merah menunjukkan tempat memperbaikinya dengan tangan.<br>9. Satu malam: semua misi berurutan dengan 30 peluru untuk semuanya. Jam berjalan dari pukul 22.00 dan fajar pukul 05.00 mengakhiri malam. Misi yang gagal tidak diulang, dan korban Godam terbawa sampai laporan fajar.<br>10. Laras panas melebarkan sebaran peluru; beri waktu mendingin. Sebagian misi punya batas waktu atau dua tahap.</p>'+help('Radio / Panel / Peta / Pemuat','1 / 2 / 3 / 4')+help('Pindah kontrol','Tab / Shift + Tab')+help('Engkol azimut / elevasi (tahan)','A · D / S · W')+help('Engkol terfokus (tahan)','Tombol panah')+help('Tarik tuas yang terfokus','Enter / Spasi')+help('Kembali ke kursi atau jeda','Esc')+'<div class="dialog-actions">'+primary('dismiss','Mengerti')+secondary('aim','Panduan bidik')+'</div>';
     if (kind === 'aim') {
       const noted = playing ? mission.note : null;
       const range = noted ? noted.range : 4000, charge = smallestCharge(range) ?? 2;
@@ -1079,12 +1118,12 @@
     if (kind === 'restart') html='<p>'+(night?'Seluruh malam diulang dari misi 01. ':'')+'Catatan, pilihan panel, dan pesan dari percobaan ini akan dihapus.</p><div class="dialog-actions">'+primary('start','Mulai ulang')+secondary('pause','Kembali')+'</div>';
     if (kind === 'summary') {
       const last = mission.shots[mission.shots.length-1];
-      const next = missions[missions.indexOf(mission.def)+1];
+      const next = missions[missions.indexOf(mission.base)+1];
       const story = mission.phase==='won' ? mission.outcome.win : mission.lossText ? mission.lossText.story : mission.failed ? 'Peluru tajam jatuh di dekat kawan. Pengamat menghentikan tembakan.' : 'Persediaan peluru habis sebelum tugas selesai.';
       const toll = night ? night.toll : mission.toll, lethalShots = night ? night.toll.godam : mission.shots.filter(s=>shellTypes[s.shell].lethal).length;
       const onward = nextCall();
       const letter = toll.civil ? 'Dari '+toll.sites.join(' dan ')+': “Kami tidak tahu siapa yang menembak. Kami hanya tahu siapa yang tidak bangun pagi ini.”'
-        : toll.enemy ? 'Di bukit timur, '+toll.enemy+' awak meriam tidak pulang. Mereka juga punya nama.'
+        : toll.enemy ? (night ? toll.enemy+' prajurit musuh tidak pulang malam ini. Mereka juga punya nama.' : 'Di '+(toll.crewPlace ?? 'bukit timur')+', '+toll.enemy+' '+(toll.crewWord ?? 'awak meriam')+' tidak pulang. Mereka juga punya nama.')
         : lethalShots ? 'Peluru ledakmu tidak mengenai siapa pun. Malam ini kamu beruntung.'
         : 'Tidak ada yang mati oleh turret ini malam ini.';
       const price = '<div class="toll'+(toll.civil?' grave':'')+'"><b>HARGA MALAM INI</b>'+weather('Warga tewas',toll.civil)+weather('Awak musuh tewas',toll.enemy)+weather('Godam ditembakkan',lethalShots)+'<p>'+letter+'</p></div>';
@@ -1135,7 +1174,7 @@
     if (a==='start') return start();
     if (a==='home') return goHome();
     if (a==='dismiss') return closeModal();
-    if (a==='next') { choose(missions[missions.indexOf(mission.def)+1]); return start(); }
+    if (a==='next') { choose(missions[missions.indexOf(mission.base)+1]); return start(); }
     if (['settings','pause','guide','brief','log','summary','restart','aim','dawn'].includes(a)) return openModal(a);
     if (a==='close-caption') { $('#radio-caption').hidden = true; return; }
     if (a==='seat') return visit('seat');

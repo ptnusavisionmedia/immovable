@@ -670,6 +670,7 @@
       this.name="seat";this.eye=[...cameraViews.seat.eye];this.target=[...cameraViews.seat.target];
       this.fov=cameraViews.seat.fov;this.mouse=[0,0];this.motion=0;this.handle=0;this.lastTime=0;
       this.leverProgress=0;this.azimuth=0;this.elevation=15;this.driving=0;this.jolt=0;this.loader={};
+      this.quality=1;this.limit=1;this.frameAvg=0;this.frameCount=0;
       this.paused=false;this.reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
       this.axes=cameraAxes(this.eye,this.target,this.fov);
       this.resize();this.onResize=()=>{
@@ -683,7 +684,7 @@
     resize() {
       const rect=this.canvas.getBoundingClientRect();
       if(rect.width<2 || rect.height<2) return;
-      const scale=Math.min(window.devicePixelRatio||1,1.35,1920/rect.width,1080/rect.height);
+      const scale=Math.min(window.devicePixelRatio||1,1.35,1920/rect.width,1080/rect.height)*(this.quality||1);
       const width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
       if(this.canvas.width!==width||this.canvas.height!==height){this.canvas.width=width;this.canvas.height=height;}
       this.invalidate();
@@ -740,11 +741,25 @@
       if(this.paused){if(this.handle)cancelAnimationFrame(this.handle);this.handle=0;}
       else{this.lastTime=0;this.resize();}
     }
+    // Resolusi turun bila bingkai berturut-turut lambat, naik pelan bila lancar. Tidak pernah naik ke tingkat yang pernah lambat.
+    adapt(t) {
+      const gap=this.lastTime?t-this.lastTime:0;
+      if(!gap||gap>1500){this.frameCount=0;this.frameAvg=0;return;}
+      this.frameAvg=this.frameCount?this.frameAvg*.9+Math.min(gap,120)*.1:Math.min(gap,120);
+      if(++this.frameCount<40)return;
+      const floor=this.gl?.6:.4;
+      if(this.frameAvg>27&&this.quality>floor){
+        this.limit=this.quality;this.quality=Math.max(floor,+(this.quality-.15).toFixed(2));this.frameCount=0;this.resize();
+      } else if(this.frameAvg<15&&this.quality<this.limit-.05&&this.frameCount>=120){
+        this.quality=Math.min(1,+(this.quality+.1).toFixed(2));this.frameCount=0;this.resize();
+      }
+    }
     invalidate() {
       if(!this.paused&&!this.handle&&!this.contextLost)this.handle=requestAnimationFrame(t=>this.frame(t));
     }
     frame(t) {
       this.handle=0;if(this.paused||this.contextLost)return;
+      this.adapt(t);
       const dt=this.lastTime?clamp((t-this.lastTime)/1000,.002,.055):1/60;
       this.lastTime=t;
       const view=cameraViews[this.name],desired=add(view.target,[this.mouse[0]*1.30,-this.mouse[1]*.75,0]);

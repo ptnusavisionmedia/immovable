@@ -1,6 +1,6 @@
 # Immovable
 
-**Product Requirements Document · v0.12 · 9 Desember 2026**
+**Product Requirements Document · v0.13 · 19 Desember 2026**
 **Status** Prototipe misi Greyford
 **Produk** Game web 3D pemain tunggal · Bahasa Indonesia · Peramban desktop
 
@@ -213,3 +213,27 @@ Tujuan: keempat misi menjadi satu malam yang utuh. Setiap peluru yang boros dan 
 Verifikasi 9 Desember 2026: `node tools/test.cjs` lulus. Di browser 1280×720: satu malam penuh dari misi 01 sampai laporan fajar dengan peluru (20 → 19 → 18 → 17), jam, dan korban Godam terbawa antarmisi; misi 04 yang gagal tetap menutup malam dengan benar; fajar memotong misi dan membuka laporan; "Ulangi malam" kembali ke 20 peluru pukul 22.00. Uji memakai radius sasaran yang dibesarkan, batas kabut misi 04 yang dipendekkan, dan panjang malam yang dipendekkan sementara.
 
 Belum diverifikasi: satu malam penuh dengan bidikan sungguhan pada kecepatan asli, akhir malam karena peluru habis, "Mulai ulang" dari menu jeda, dan keseimbangan (20 peluru dan 35 menit adalah tebakan). Catatan malam tidak disimpan; menutup halaman menghapusnya.
+
+## 19. Versi 0.13 · optimasi, laras panas, dan tiga misi baru
+
+**Optimasi**
+- Resolusi render menyesuaikan diri: bila rata-rata bingkai berturut-turut di atas 27 ms, skala turun 0,15 sampai batas 0,6 (WebGL) atau 0,4 (Canvas); naik pelan bila lancar, tidak pernah ke tingkat yang pernah lambat.
+- Klip radio dipanaskan: satu elemen Audio per klip, klip pesan diunduh sebelum diputar, seluruh naskah diunduh sedikit demi sedikit saat permainan diam. Tidak ada jeda unduh antar klip.
+- `vercel.json` memberi cache satu hari untuk audio dan gambar.
+- Kabut peta memakai satu filter kabur untuk semua gumpalan tebal, bukan satu per gumpalan. Padam lampu memakai lapisan gelap, bukan filter CSS pada kanvas 3D.
+
+**Mekanik**
+- **Laras panas.** Tiap tembakan menambah panas (isian 3 lebih banyak), turun pelan selama menunggu. Di atas ambang, sebaran peluru melebar (±28 m dingin, kira-kira ±40 m setelah tiga tembakan beruntun). Terbaca di panel bidik, baris LARAS.
+- **Batas waktu** (`limit` di misi): hitung mundur di pojok bawah; habis berarti gagal dengan klip `timeUp`.
+- **Misi bertahap** (`stages` di misi): sasaran pertama selesai, perintah berikutnya masuk di radio, peluru terbawa.
+- **Dekat warga** (`nearSite`): sasaran musuh sengaja dekat tempat warga, sehingga selisih kecil memakan korban.
+
+**Misi baru**
+- 05 Lumbung di Tepi Pengungsi: Godam pada lumbung amunisi 226 m dari Gudang. Tembakan tepat tidak memakan korban; yang meleset sejauh batas kena memakan sekitar 4 warga.
+- 06 Lampu Terakhir: Lentera di jarak terjauh (±5,8 km) dalam 4 menit, angin ikut membelokkan.
+- 07 Jembatan dan Penjaganya: dua tahap, sarang senapan (Godam atau Tirai) lalu jembatan (Tirai; Godam dekat jembatan menggagalkan), 8 peluru.
+- Satu malam kini memuat ketujuh misi: 30 peluru, jam 22.00 sampai 05.00 berjalan 8 kali lebih cepat (sekitar 52 menit waktu main).
+
+Verifikasi 19 Desember 2026: `node tools/test.cjs` lulus (jangkauan tiap tahap, angin, sebaran laras panas, taruhan misi lumbung, klip). Di browser 1280×720: daftar tujuh misi, misi 07 dari tahap 1 (Tirai) ke tahap 2 sampai ringkasan menang, misi 06 hitung mundur dan kalah saat waktu habis, misi 05 menang dengan awak lumbung tercatat, laras berubah dari dingin ke hangat setelah tembakan.
+
+Belum diverifikasi: kecepatan bingkai nyata (panel browser di sesi ini hanya jalan sekitar 1–4 bingkai per detik, jadi adaptasi resolusi hanya terbukti bekerja, bukan seberapa banyak ia membantu di PC lemah), satu malam penuh dengan ketujuh misi, misi 05 dengan bidikan sungguhan (diuji dengan sasaran yang diselaraskan ke bidikan), misi 06 selesai menang, misi 07 dengan Godam di tahap 1, suara klip baru, dan keseimbangan angka (batas 4 menit, 8 peluru, laju panas).

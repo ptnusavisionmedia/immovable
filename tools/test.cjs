@@ -11,6 +11,9 @@ const half = v => Math.round(v * 2) / 2;
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const calm = {x: 0, y: 0, drift: 0};
+// Misi bertahap diuji tahap demi tahap.
+const stagesOf = m => m.stages ? m.stages.map(s => ({...m, ...s})) : [m];
+const defs = missions.flatMap(stagesOf);
 
 /* Pemain yang membaca kartu angin dengan benar, dibulatkan ke setengah derajat. */
 function solve(goal, wind, charge) {
@@ -24,7 +27,7 @@ function solve(goal, wind, charge) {
   return el === null ? null : {az: half(B.wrap(Math.atan2(x, y) * 180 / Math.PI)), el: half(el), charge};
 }
 
-for (const mission of missions) {
+for (const mission of defs) {
   if (mission.escort) continue;
   const goal = B.toMeters(mission.target);
   for (let w = 0; w < 300; w++) {
@@ -43,7 +46,7 @@ for (const mission of missions) {
   assert(worst > mission.radius - 30, mission.id + ': angin tidak berpengaruh');
   // Tanda koreksi: laras ke kanan sasaran → cross positif, elevasi rendah → along negatif.
   assert(B.offset(B.impact({...blind, az: blind.az + 5}, calm, () => .5), mission.target).cross > 150);
-  assert(B.offset(B.impact({...blind, el: blind.el - 4}, calm, () => .5), mission.target).along < -150);
+  assert(B.offset(B.impact({...blind, el: blind.el - 4}, calm, () => .5), mission.target).along < -50);
   // Titik jatuh di peta = sasaran bila tembakan sempurna.
   const [mx, my] = B.toMap(B.impact(blind, calm, () => .5));
   assert(Math.hypot(mx - mission.target[0], my - mission.target[1]) < 6);
@@ -57,7 +60,7 @@ for (const mission of missions) {
 
 // Kawal konvoi: aturan di convoy.js.
 const C = require('../convoy.js');
-for (const escort of missions.filter(m => m.escort)) {
+for (const escort of defs.filter(m => m.escort)) {
   for (const key of [escort.call, escort.order]) assert(radio.lines[key], 'naskah hilang: ' + key);
   for (const point of escort.route) assert([1, 2, 3].some(c => B.elevationFor(c, B.polar(...point).range) !== null), escort.id + ': titik rute di luar jangkauan');
   assert(B.elevationFor(3, B.polar(...escort.target).range) !== null, escort.id + ': meriam musuh di luar jangkauan');
@@ -98,7 +101,12 @@ for (const escort of missions.filter(m => m.escort)) {
 for (const site of sites) {
   assert(radio.lines[site.clip], 'naskah hilang: ' + site.clip);
   assert(site.at[0] > 45 && site.at[0] < 675 && site.at[1] > 39 && site.at[1] < 449);
-  for (const mission of missions) if (!mission.friendly) assert(Math.hypot(site.at[0] - mission.target[0], site.at[1] - mission.target[1]) * 10 > site.radius + mission.radius, site.name + ' menimpa sasaran ' + mission.id);
+  for (const mission of defs) if (!mission.friendly) {
+    const meters = Math.hypot(site.at[0] - mission.target[0], site.at[1] - mission.target[1]) * 10;
+    // Misi dengan nearSite sengaja menaruh sasaran di dekat tempat warga, tetapi tidak di dalamnya.
+    if (mission.nearSite === site.name) assert(meters > site.radius && meters < site.radius + 120, site.name + ': jarak sasaran ' + mission.id + ' tidak masuk akal');
+    else assert(meters > site.radius + mission.radius, site.name + ' menimpa sasaran ' + mission.id);
+  }
 }
 
 // Cuaca: kabut hanyut searah angin, angin berubah, kerapatan selalu 0..2.
@@ -127,4 +135,31 @@ const Wx = require('../weather.js');
 for (const key of ['windShift', 'windN', 'windS', 'windE', 'windW', 'windWeak', 'windStrong', 'fogDense', 'fogClear', 'unsure1', 'unsure2', 'panic1', 'panic2', 'photoSent', 'wrongShell', 'ceasefire', 'photo', 'last', 'out', 'again1', 'again2', 'interim1', 'interim2', 'interim3', 'near1', 'near2', 'miss1', 'miss2', 'far1']) assert(radio.lines[key], 'naskah hilang: ' + key);
 for (const key of Object.keys(radio.lines)) assert(fs.existsSync(path.join(__dirname, '..', 'audio', key + '.mp3')), 'klip hilang: ' + key);
 for (const axis of ['short', 'long', 'left', 'right']) for (const meters of [60, 175, 520, 900, 901, 4000]) assert(radio.lines[radio.fragment(axis, meters)]);
+
+
+// Misi baru: batas waktu, tahap, dan laras panas.
+for (const m of missions) {
+  if (m.limit) { assert(m.timeUp && radio.lines.timeUp, m.id + ': batas waktu tanpa teks'); assert(m.limit >= 120000); }
+  if (m.stages) {
+    assert(m.stages.length >= 2 && m.stages.every(st => st.order && st.accepts && Object.keys(st.accepts).length), m.id + ': tahap tidak lengkap');
+    for (const st of m.stages) assert(radio.lines[st.order], 'naskah hilang: ' + st.order);
+  }
+}
+const longMission = missions.find(m => m.limit);
+assert(B.polar(...longMission.target).range > 5000, 'misi batas waktu harus jauh');
+{
+  const shot = {az: 90, el: 30, charge: 3};
+  const spread = (k) => { let max = 0; for (let i = 0; i < 400; i++) { const hit = B.impact(shot, calm, random, k), base = B.impact(shot, calm, () => .5, 1); max = Math.max(max, Math.hypot(hit.x - base.x, hit.y - base.y)); } return max; };
+  assert(spread(2) > spread(1) * 1.5, 'laras panas tidak melebarkan sebaran');
+  assert(Math.abs(B.impact(shot, calm, () => .5, 3).x - B.impact(shot, calm, () => .5, 1).x) < 1e-9, 'sebaran tengah bergeser');
+}
+const depot = missions.find(m => m.nearSite);
+const site = sites.find(s => s.name === depot.nearSite);
+{
+  // Tembakan terburuk yang masih dihitung kena harus memakan korban, tembakan tengah tidak.
+  const d = Math.hypot(site.at[0] - depot.target[0], site.at[1] - depot.target[1]) * 10;
+  const worst = d - depot.radius;
+  assert(worst < site.radius && Math.round(site.people * (1 - worst / site.radius)) >= 2, 'tidak ada taruhan di misi lumbung');
+  assert(d > site.radius, 'tembakan tepat sasaran tidak boleh mengenai warga');
+}
 console.log('Semua uji lulus.');

@@ -1,6 +1,6 @@
 # Immovable — serah terima sesi
 
-**Checkpoint 9 Desember 2026 · v0.12 · stasiun pemuat, engkol manual, misi kawal konvoi, pengamat yang bisa salah, kabut dan cuaca, harga Godam, turret rewel.**
+**Checkpoint 9 Desember 2026 · v0.13 · stasiun pemuat, engkol manual, misi kawal konvoi, pengamat yang bisa salah, kabut dan cuaca, harga Godam, turret rewel.**
 
 Folder: akar repo ini. Buka `index.html`, atau `node server.cjs` lalu `http://127.0.0.1:4173/`.
 
@@ -96,3 +96,13 @@ Dengarkan suara dan atur laju/nada bila perlu; cek lisensi suara edge-tts sebelu
 - Aksi: `night` (mulai atau ulangi malam), `dawn` (modal laporan fajar); `start` saat `night` aktif mengulang malam; `goHome()` mengosongkan `night`.
 - Tombol menu utama ada di `index.html` (`data-action="night"`).
 - Enam pembeda dari daftar sudah selesai semua. Cadangan versi sebelumnya: `backup-v0.11/`.
+
+## Optimasi, laras panas, misi 05-07 (v0.13)
+
+- `missions.js`: bidang baru `limit`+`timeUp` (batas waktu), `stages` (tiap entri menimpa data dasar; `stageDef(base,i)` di game.js; `mission.base` = data dasar, `mission.def` = tahap sekarang), `nearSite`, `crewWord`, `crewPlace`.
+- Gunakan `mission.base` untuk identitas misi (indexOf, hasil malam), `mission.def` untuk sasaran dan peluru yang diterima.
+- Laras panas: `mission.heat`, `heatSpread()`, `heatText()`; `ballistics.impact(shot, wind, random, spread)`.
+- `interior.js`: `adapt(t)` mengatur `quality`; `audio.js`: `warm(key)` dan `warmAll(keys)`; `vercel.json` untuk cache.
+- Malam: `NIGHT {stock:30, scale:8}`, semua misi dipakai.
+- Klip baru dibuat dengan `node tools/make-voice.cjs <kunci>` (mengirim naskah ke layanan suara Microsoft; lisensi belum dicek).
+- Cadangan versi sebelumnya ada di repo git; folder backup-v0.12 tidak dibuat.

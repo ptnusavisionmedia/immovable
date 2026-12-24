@@ -45,11 +45,11 @@
   }
 
   /* Titik jatuh: arah laras + isian + elevasi, digeser angin (sebanding jarak) dan sebaran kecil. */
-  function impact(shot, wind, random = Math.random) {
+  function impact(shot, wind, random = Math.random, spread = 1) {
     const range = rangeFor(shot.charge, shot.el);
     const p = vector(shot.az, range);
     const drift = wind.drift * range / 4000;
-    const scatter = () => (random() * 2 - 1) * dispersion;
+    const scatter = () => (random() * 2 - 1) * dispersion * spread;
     return {x: p.x + wind.x * drift + scatter(), y: p.y + wind.y * drift + scatter(), range};
   }
 
