@@ -1,19 +1,23 @@
 extends Control
-## Layar awal: sampul, judul, tombol utama, dan ringkasan misi terpilih.
+## Layar awal gaya game ponsel: sampul penuh, judul di kiri atas, kartu misi di
+## jempol kiri, dan tombol main di jempol kanan.
 
 const Kit := preload("res://scripts/ui/kit.gd")
-const STRIP := 116.0
-const FOOT := 40.0
+const EDGE := 40.0
+const ACTIONS := 500.0
+const CARD := 640.0
 
 var main
 var game
+var mission_card: Button
+var play_button: Button
+var night_button: Button
 var thumb: AtlasTexture
 var grid_label: Label
 var number_label: Label
 var title_label: Label
 # Dilebarkan main.gd sampai tepi layar di ponsel berponi.
 var backdrops: Array[Control] = []
-var strip_style: StyleBoxFlat
 
 
 func setup(owner_node) -> void:
@@ -29,35 +33,13 @@ func setup(owner_node) -> void:
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cover)
 	backdrops.append(cover)
-	Kit.place(cover, [0, 0, 1, 1], [0, main.TOP, 0, -STRIP - FOOT])
-	_shade([0.0, 0.2, 0.36, 0.57, 0.75], [0.97, 0.91, 0.72, 0.18, 0.0], Vector2.RIGHT)
-	_shade([0.0, 0.25, 0.86, 1.0], [0.21, 0.0, 0.0, 0.63], Vector2.DOWN)
+	Kit.fill(cover)
+	_shade([0.0, 0.3, 0.64], [0.9, 0.62, 0.0], Vector2.RIGHT)
+	_shade([0.0, 0.22, 0.5, 1.0], [0.4, 0.0, 0.0, 0.92], Vector2.DOWN)
 
-	var hero := Kit.column(self, 8)
-	Kit.place(hero, [0, 0, 0, 1], [68, main.TOP + 14, 600, -STRIP - FOOT - 8])
-	hero.alignment = BoxContainer.ALIGNMENT_CENTER
-	var era := Kit.row(hero, 10)
-	var dash := ColorRect.new()
-	dash.color = Color("#d5a453")
-	dash.custom_minimum_size = Vector2(33, 2)
-	dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	era.add_child(dash)
-	Kit.line(era, "★  FRONT BARAT / 1944", 15, Color("#e5bb71"), Kit.font("mono", 600, 3))
-	Kit.line(hero, "IMMOVABLE", 112, Color("#eeebd9"), Kit.font("display"))
-	Kit.label(hero, "SIMULATOR OPERATOR ARTILERI", 19, Color("#d2a858"), Kit.font("mono", 600, 2))
-	Kit.label(hero, "Di balik baja turret, radio adalah satu-satunya suara dari luar. Hitung bidikan, putar turret, dan pandu konvoi Sekutu menembus kabut Greyford.", 19, Color("#c3c6b7"))
-	var space := Control.new()
-	space.custom_minimum_size.y = 10
-	hero.add_child(space)
-	var buttons := Kit.row(hero, 12)
-	for entry in [["Mulai misi", "start", "Primary", "play"], ["Satu malam", "night", "", ""], ["Panduan", "guide", "", "book"]]:
-		var button := Kit.button(buttons, entry[0], main.act.bind(entry[1]), entry[2], entry[3], false)
-		button.custom_minimum_size.x = 150
-
-	var caption := Kit.line(self, "——  INTERIOR TURRET  /  GREYFORD", 13, Color("#dcd7b8"), Kit.font("mono", 600, 2))
-	Kit.place(caption, [1, 1, 1, 1], [-430, -STRIP - FOOT - 36, -30, -STRIP - FOOT - 12])
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_strip()
+	_title()
+	_mission_card()
+	_actions()
 
 
 func _shade(offsets: Array, alphas: Array, way: Vector2) -> void:
@@ -73,68 +55,109 @@ func _shade(offsets: Array, alphas: Array, way: Vector2) -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rect)
 	backdrops.append(rect)
-	Kit.place(rect, [0, 0, 1, 1], [0, main.TOP, 0, -STRIP - FOOT])
+	Kit.fill(rect)
 
 
-func _strip() -> void:
-	var strip := PanelContainer.new()
-	var style := Kit.box(Color("#1b211b"), Color("#605b3f"), 68, 14, 0, 1)
-	strip_style = style
-	style.set_corner_radius_all(0)
-	style.border_width_right = 0
-	style.border_width_bottom = 0
-	strip.add_theme_stylebox_override("panel", style)
-	add_child(strip)
-	Kit.place(strip, [0, 1, 1, 1], [0, -STRIP - FOOT, 0, -FOOT])
-	var line := Kit.row(strip, 48)
+func _title() -> void:
+	var head := Kit.column(self, 4)
+	Kit.place(head, [0, 0, 0, 0], [EDGE, 28, 760, 300])
+	Kit.line(head, "★  FRONT BARAT / 1944", 18, Color("#e5bb71"), Kit.font("mono", 600, 3))
+	Kit.line(head, "IMMOVABLE", 116, Color("#eeebd9"), Kit.font("display"))
+	Kit.line(head, "SIMULATOR OPERATOR ARTILERI", 23, Color("#d2a858"), Kit.font("mono", 600, 2))
+	var hint := Kit.row(head, 10)
+	_picture(hint, "headphones", 26, Color("#a5ac99"))
+	Kit.line(hint, "Headphone direkomendasikan", 20, Color("#a5ac99"))
 
-	var link := Kit.row(line, 18)
+
+func _picture(parent: Node, icon_name: String, side: float, tint: Color) -> void:
+	var picture := TextureRect.new()
+	picture.texture = Kit.icon(icon_name)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(side, side)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.modulate = tint
+	parent.add_child(picture)
+
+
+## Tombol di atas sampul perlu latar yang hampir pekat supaya terbaca.
+func _solid(button: Button, border := Color("#6a6f58")) -> void:
+	var normal := Kit.box(Color("#161d17ee"), border)
+	normal.set_corner_radius_all(10)
+	var pressed := Kit.box(Color("#3a4432"), Color("#b09358"))
+	pressed.set_corner_radius_all(10)
+	for state in ["normal", "hover"]:
+		button.add_theme_stylebox_override(state, normal)
+	for state in ["pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, pressed)
+
+
+## Seluruh kartu bisa disentuh untuk memilih misi.
+func _mission_card() -> void:
+	mission_card = Kit.button(self, "", main.act.bind("brief"), "", "", false)
+	_solid(mission_card)
+	Kit.place(mission_card, [0, 1, 0, 1], [EDGE, -EDGE - 172, EDGE + CARD, -EDGE])
+	var line := Kit.row(mission_card, 22)
+	Kit.place(line, [0, 0, 1, 1], [16, 16, -16, -16])
+
 	thumb = AtlasTexture.new()
 	thumb.atlas = load("res://assets/map.png")
-	var picture := TextureButton.new()
-	picture.texture_normal = thumb
-	picture.ignore_texture_size = true
-	picture.stretch_mode = TextureButton.STRETCH_SCALE
-	picture.custom_minimum_size = Vector2(108, Kit.TOUCH)
-	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	picture.modulate = Color(0.82, 0.85, 0.74)
-	picture.pressed.connect(main.act.bind("brief"))
-	link.add_child(picture)
-	grid_label = Kit.line(picture, "", 14, Color("#e0d9b9"), Kit.font("mono", 700))
-	Kit.place(grid_label, [1, 1, 1, 1], [-34, -22, -4, -2])
-	var words := Kit.column(link, 2)
+	var map := TextureRect.new()
+	map.texture = thumb
+	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map.custom_minimum_size = Vector2(186, 140)
+	map.modulate = Color(0.82, 0.85, 0.74)
+	line.add_child(map)
+	grid_label = Kit.line(map, "", 18, Color("#e0d9b9"), Kit.font("mono", 700))
+	Kit.place(grid_label, [1, 1, 1, 1], [-42, -28, -6, -4])
+
+	var words := Kit.column(line, 2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.custom_minimum_size.x = 330
-	number_label = Kit.eyebrow(words, "")
-	title_label = Kit.label(words, "", 27, Kit.CREAM, Kit.font("sans", 600))
+	number_label = Kit.eyebrow(words, "", Kit.AMBER, 18)
+	title_label = Kit.label(words, "", 32, Kit.CREAM, Kit.font("sans", 600))
+	Kit.line(words, "Ketuk untuk ganti misi  ›", 20, Color("#afb2a3"))
+	_through(mission_card)
+	# Di layar 16:9 berponi kartunya menyempit supaya tidak tertimpa tombol.
+	resized.connect(func(): mission_card.offset_right = EDGE + minf(CARD, size.x - EDGE * 2.0 - ACTIONS - 24.0))
 
-	for entry in [["fog", "Jarak pandang", "Kabut rapat"], ["clock", "Berkas misi", "%d misi · 3 peluru" % game.missions.size()]]:
-		var datum := Kit.row(line, 12)
-		var icon := TextureRect.new()
-		icon.texture = Kit.icon(entry[0])
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(30, 30)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon.modulate = Color("#a8ad96")
-		datum.add_child(icon)
-		var text := Kit.column(datum, 0)
-		text.alignment = BoxContainer.ALIGNMENT_CENTER
-		Kit.line(text, entry[1].to_upper(), 12, Color("#949b88"), Kit.font("mono", 600, 2))
-		Kit.line(text, entry[2], 18, Color("#c8cbb9"))
 
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(space)
-	var pick := Kit.button(line, "Pilih misi", main.act.bind("brief"), "", "log", false)
-	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pick.custom_minimum_size.x = 170
+## Sentuhan di isi tombol harus sampai ke tombolnya.
+func _through(button: Button) -> void:
+	for child in button.find_children("*", "Control", true, false):
+		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var foot := Kit.row(self, 12)
-	Kit.place(foot, [0, 1, 1, 1], [68, -FOOT, -30, 0])
-	var status := Kit.line(foot, "●  Sistem siap", 14, Color("#a2aa95"), Kit.font("mono", 500, 1))
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Kit.line(foot, "Headphone direkomendasikan", 14, Color("#a5ac99"))
+
+## Ikon dan tulisan berdampingan di tengah tombol, berapa pun lebarnya.
+func _face(button: Button, icon_name: String, side: float, title: String, size_px: int, tint: Color, note := "") -> void:
+	var line := Kit.row(button, 16)
+	Kit.fill(line)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	_picture(line, icon_name, side, tint)
+	var words := Kit.column(line, 0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	Kit.line(words, title, size_px, tint, Kit.font("sans", 700))
+	if note != "":
+		Kit.line(words, note, 19, Color("#afb2a3"))
+	_through(button)
+
+
+func _actions() -> void:
+	var stack := Kit.column(self, 12)
+	Kit.place(stack, [1, 1, 1, 1], [-EDGE - ACTIONS, -EDGE - 272, -EDGE, -EDGE])
+	var others := Kit.row(stack, 12)
+	night_button = Kit.button(others, "", main.act.bind("night"))
+	_solid(night_button)
+	night_button.custom_minimum_size.y = 112
+	_face(night_button, "clock", 40, "Satu malam", 27, Kit.CREAM, "%d misi · %d peluru" % [game.missions.size(), game.NIGHT.stock])
+	var guide := Kit.button(others, "", main.act.bind("guide"), "", "", false)
+	_solid(guide)
+	guide.custom_minimum_size = Vector2(188, 112)
+	_face(guide, "book", 36, "Panduan", 26, Kit.CREAM)
+
+	play_button = Kit.button(stack, "", main.act.bind("start"), "Primary")
+	play_button.custom_minimum_size.y = 148
+	_face(play_button, "play", 48, "Mulai misi", 44, Kit.INK)
 
 
 func refresh() -> void:

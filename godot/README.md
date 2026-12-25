@@ -24,9 +24,19 @@ Buka `godot/project.godot` di Godot, lalu tekan F5. Klik mouse berlaku sebagai s
 - Ruang 3D tidak punya cadangan Canvas; perlu OpenGL ES 3.
 - Efek suara direkam dari sintesis `audio.js`, bukan disintesis saat main.
 
+## Performa di ponsel
+
+Diukur 25 Desember 2026 di Redmi Note 13 5G (APK debug, 2400×1080): semua stasiun 60 gambar per detik, sebelumnya 27–44. Layar awal dan jeda tidak digambar ulang selama diam. Yang menjaga angka itu:
+
+- Lima lampu turret dihitung per titik, bukan per piksel. `tools/build_mesh.gd` memecah sisi yang lebih panjang dari `MAX_EDGE` supaya gradasinya tetap halus.
+- Material padat digambar satu sisi (`cull_front`, karena urutan titik data web terbalik) dan tanpa `discard`. Kalau ekspor web menambah bidang padat bertekstur yang berlubang, masukkan ke daftar `see` supaya memakai material tembus.
+- Di ponsel dibatasi 60 gambar per detik.
+
+Belum diukur: panas dan baterai pada permainan panjang, APK rilis, dan ponsel lain.
+
 ## Belum diperiksa
 
-- Di Redmi Note 13 5G (Android 15) APK debug terpasang dan jalan, dan tombol serta teks menghindari lubang kamera, sedangkan latar bilah, sampul, dan dialog tetap sampai tepi layar (`_apply_insets` di `main.gd`). Area aman diperiksa ulang tiap setengah detik supaya ikut pindah kalau ponsel dibalik. Baru layar awal yang dilihat di ponsel; layar dalam misi, performa, panas, dan tombol kembali belum.
+- Di Redmi Note 13 5G (Android 15) APK debug terpasang dan jalan, dan tombol serta teks menghindari lubang kamera, sedangkan latar bilah, sampul, dan dialog tetap sampai tepi layar (`_apply_insets` di `main.gd`). Area aman diperiksa ulang tiap setengah detik supaya ikut pindah kalau ponsel dibalik. Baru layar awal yang dilihat di ponsel; tampilan dalam misi, panas, dan tombol kembali belum.
 - Semua tombol dan penggeser sudah dibuat minimal 48 dp (`Kit.TOUCH`), diukur di komputer pada ukuran layar ponsel itu; di ponselnya baru layar awal yang dicek (tombol 131 px ≈ 48 dp). Belum dicoba dengan jempol saat bermain. Teks kecil (label bilah atas, judul kartu) belum dibesarkan.
 - Suara belum didengar telinga manusia.
 - Kemajuan misi tidak disimpan (web juga tidak). Yang disimpan hanya pengaturan.

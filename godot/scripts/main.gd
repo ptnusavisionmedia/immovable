@@ -38,6 +38,7 @@ var caption: PanelContainer
 var safe_seen := Rect2i()
 var safe_wait := 0.0
 var mast_style: StyleBoxFlat
+var brand: HBoxContainer
 var station_style: StyleBoxFlat
 var edges: TextureRect
 var caption_kind: Label
@@ -66,6 +67,9 @@ func _ready() -> void:
 	add_child(audio)
 	_load_preferences()
 	_build()
+	# Di atas 60 gambar per detik hanya memanaskan ponsel.
+	if OS.has_feature("mobile"):
+		Engine.max_fps = 60
 	game.changed.connect(refresh)
 	game.caption.connect(_show_caption)
 	game.speak.connect(audio.speak)
@@ -156,16 +160,17 @@ func _build_masthead() -> void:
 	root.add_child(bar)
 	Kit.place(bar, [0, 0, 1, 0], [0, 0, 0, TOP])
 	var line := Kit.row(bar, 14)
+	brand = Kit.row(line, 14)
 	var mark := TextureRect.new()
 	mark.texture = Kit.icon("mark")
 	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.custom_minimum_size = Vector2(34, 36)
 	mark.modulate = Kit.GOLD
-	line.add_child(mark)
-	Kit.line(line, "IMMOVABLE", 25, Kit.CREAM, Kit.font("display", 700, 1))
-	Kit.line(line, "|", 22, Color("#43473d"))
-	mast_caption = Kit.line(line, "", 13, Color("#acafa0"), Kit.font("mono", 600, 2))
+	brand.add_child(mark)
+	Kit.line(brand, "IMMOVABLE", 25, Kit.CREAM, Kit.font("display", 700, 1))
+	Kit.line(brand, "|", 22, Color("#43473d"))
+	mast_caption = Kit.line(brand, "", 13, Color("#acafa0"), Kit.font("mono", 600, 2))
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(space)
@@ -291,19 +296,16 @@ func _apply_insets(inset: Vector4) -> void:
 	var screen := get_viewport().get_visible_rect().size
 	root.position = Vector2(inset.x, inset.y)
 	root.size = screen - Vector2(inset.x + inset.z, inset.y + inset.w)
-	for bar in [mast_style, station_style, home.strip_style]:
+	for bar in [mast_style, station_style]:
 		bar.expand_margin_left = inset.x
 		bar.expand_margin_right = inset.z
 	mast_style.expand_margin_top = inset.y
 	station_style.expand_margin_bottom = inset.w
-	for full in [vignette, edges, dialogs]:
+	for full in [vignette, edges, dialogs] + home.backdrops:
 		full.offset_left = -inset.x
 		full.offset_top = -inset.y
 		full.offset_right = inset.z
 		full.offset_bottom = inset.w
-	for backdrop in home.backdrops:
-		backdrop.offset_left = -inset.x
-		backdrop.offset_right = inset.z
 	# Panel stasiun menempel ke tepi kanan, bukan mengambang di sebelah kamera.
 	for name in panes:
 		var frame: StyleBoxFlat = panes[name].get_theme_stylebox("panel")
@@ -330,14 +332,28 @@ func _layout() -> void:
 
 # ---- Alur layar ----
 
+## Di layar awal bilah atas tembus pandang: hanya tombol suara dan pengaturan.
+func _mast(solid: bool) -> void:
+	brand.visible = solid
+	mast_style.draw_center = solid
+	mast_style.border_width_bottom = 1 if solid else 0
+
+
+## Layar yang diam (awal dan jeda) hanya digambar ulang kalau ada yang berubah.
+func _idle(value: bool) -> void:
+	view.set_process(not value)
+	OS.low_processor_usage_mode = value and OS.has_feature("mobile")
+
+
 func _show_home() -> void:
+	_idle(true)
 	audio.set_paused(true)
 	audio.motor(false, false)
 	view.visible = false
 	hud.hide()
 	home.show()
 	home.refresh()
-	mast_caption.text = "POS KOMANDO"
+	_mast(false)
 	pause_button.hide()
 	system_text.text = ""
 	time_label.text = ""
@@ -345,6 +361,7 @@ func _show_home() -> void:
 
 func start() -> void:
 	close_dialog(false)
+	_idle(false)
 	audio.reset()
 	audio.set_paused(false)
 	view.visible = true
@@ -354,6 +371,7 @@ func start() -> void:
 	home.hide()
 	hud.show()
 	mast_caption.text = "POS GREYFORD"
+	_mast(true)
 	pause_button.show()
 	game.start()
 
@@ -414,6 +432,7 @@ func _pause_world(value: bool) -> void:
 	if game.paused == value:
 		return
 	game.paused = value
+	_idle(value)
 	audio.set_paused(value)
 	if value:
 		audio.motor(false, false)
@@ -560,7 +579,7 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	_watch_safe_area(delta)
-	if not game.playing:
+	if not game.playing or game.paused:
 		return
 	# Layar di belakang dialog ringkasan dan log tetap berjalan, seperti di web.
 	game.tick(minf(delta, 1.0) * 1000.0)

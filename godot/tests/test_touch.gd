@@ -107,8 +107,8 @@ func _init() -> void:
 	game = app.game
 
 	# Layar awal dan pemilihan misi.
-	await _press(app.home, "Pilih misi")
-	_check(app.dialogs.kind == "brief", "Pilih misi membuka berkas misi")
+	await _tap(app.home.mission_card, "kartu misi")
+	_check(app.dialogs.kind == "brief", "kartu misi membuka berkas misi")
 	await _press(app.dialogs, "MISI 02")
 	_check(game.selected.id == "tirai", "misi 02 terpilih")
 	await _press(app.dialogs, "Mulai misi 02")
@@ -247,7 +247,7 @@ func _init() -> void:
 	_check(not game.playing and app.home.visible and not app.hud.visible, "kembali ke menu utama")
 
 	# Satu malam: tuas cukup diketuk.
-	await _press(app.home, "Satu malam")
+	await _tap(app.home.night_button, "Satu malam")
 	_check(game.night != null and game.m.shells == 40 and game.m.base.id == "lampu", "satu malam mulai dari misi 01")
 	_calm()
 	game.receive()
