@@ -24,9 +24,19 @@ Buka `godot/project.godot` di Godot, lalu tekan F5. Klik mouse berlaku sebagai s
 - Ruang 3D tidak punya cadangan Canvas; perlu OpenGL ES 3.
 - Efek suara direkam dari sintesis `audio.js`, bukan disintesis saat main.
 
+## Ruang turret
+
+Bentuk dasar ruang berasal dari `interior.js`. Mesin, karat, dan suasananya hanya ada di versi Godot (`scripts/room_detail.gd`), jadi versi web tidak ikut berubah.
+
+- Mengikuti permainan: roda gigi dan cincin putar (azimuth), dongkrak ulir (elevasi), batang peredam (tembakan), jarum tekanan (beban penggerak dan panas laras), jam misi, lampu indikator RDO/AZ/EL/SNG/SIAP/GGN, kerek amunisi (pemuat), alarm dan percikan (gangguan).
+- Suasana: tiap lampu berkedip sendiri pada jeda acak, bohlam gantung berayun, dentuman artileri jauh menjatuhkan debu, derit logam, dan uap.
+- "Kurangi gerak" di Pengaturan mematikan kedipan, ayunan, guncangan, dan dentuman jauh.
+
 ## Performa di ponsel
 
-Diukur 25 Desember 2026 di Redmi Note 13 5G (APK debug, 2400×1080): semua stasiun 60 gambar per detik, sebelumnya 27–44. Layar awal dan jeda tidak digambar ulang selama diam. Yang menjaga angka itu:
+Diukur 25 Desember 2026 di Redmi Note 13 5G (APK debug, 2400×1080): semua stasiun 60 gambar per detik, sebelumnya 27–44. Layar awal dan jeda tidak digambar ulang selama diam. Setelah ruang turret ditambah mesin, hasilnya tetap 60 di semua stasiun, juga saat tembakan beruntun dengan alarm menyala. Yang menjaga angka itu:
+
+- Partikel disembunyikan saat ruangan dibekukan; partikel yang tetap terlihat membuat layar jeda digambar terus.
 
 - Lima lampu turret dihitung per titik, bukan per piksel. `tools/build_mesh.gd` memecah sisi yang lebih panjang dari `MAX_EDGE` supaya gradasinya tetap halus.
 - Material padat digambar satu sisi (`cull_front`, karena urutan titik data web terbalik) dan tanpa `discard`. Kalau ekspor web menambah bidang padat bertekstur yang berlubang, masukkan ke daftar `see` supaya memakai material tembus.

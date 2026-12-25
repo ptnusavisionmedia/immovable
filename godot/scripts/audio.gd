@@ -139,6 +139,21 @@ func effect(name: String) -> void:
 	var player: AudioStreamPlayer = pool[cursor]
 	cursor = (cursor + 1) % pool.size()
 	player.stream = sounds[name]
+	player.volume_db = 0.0
+	player.pitch_scale = 1.0
+	player.play()
+
+
+## Bunyi latar ruang turret: pelan dan dengan nada yang diubah (dentuman jauh,
+## derit logam, dengung bohlam).
+func ambient(name: String, volume_db: float, pitch: float) -> void:
+	if not audible() or not sounds.has(name):
+		return
+	var player: AudioStreamPlayer = pool[cursor]
+	cursor = (cursor + 1) % pool.size()
+	player.stream = sounds[name]
+	player.volume_db = volume_db
+	player.pitch_scale = pitch
 	player.play()
 
 

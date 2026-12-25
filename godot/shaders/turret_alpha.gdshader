@@ -7,5 +7,5 @@ void fragment() {
 	vec4 color = lit(COLOR, UV, FRAGCOORD.xy);
 	if (color.a < 0.018) discard;
 	ALBEDO = color.rgb;
-	ALPHA = color.a;
+	ALPHA = color.a * glow;
 }

@@ -2,6 +2,7 @@ extends Node3D
 ## Ruang turret 3D: bagian yang bergerak, kamera tiap stasiun, dan benda yang bisa disentuh (sama dengan interior.js).
 
 const Areas := preload("res://scripts/areas.gd")
+const RoomDetail := preload("res://scripts/room_detail.gd")
 
 # mata, titik pandang, sudut pandang tegak, geseran gambar agar tidak tertutup panel (bagian dari lebar).
 const VIEWS := {
@@ -22,6 +23,7 @@ const NEAR := 0.05
 const WIDEN := 1.22
 
 var parts := {}
+var detail := RoomDetail.new()
 var camera := Camera3D.new()
 var current := "seat"
 var eye: Vector3 = VIEWS.seat[0]
@@ -42,6 +44,18 @@ func _ready() -> void:
 	add_child(turret)
 	for part in turret.get_children():
 		parts[String(part.name)] = part
+	var opaque: ShaderMaterial
+	var see_through: ShaderMaterial
+	var room: Mesh = parts.static.mesh
+	for i in room.get_surface_count():
+		var material: ShaderMaterial = room.surface_get_material(i)
+		if material.shader.resource_path.ends_with("turret_alpha.gdshader"):
+			see_through = material
+		else:
+			opaque = material
+	add_child(detail)
+	detail.setup(opaque, see_through)
+	detail.jolt.connect(func(strength: float): jolt = maxf(jolt, strength))
 	add_child(camera)
 	camera.current = true
 	_aim(Vector3.ZERO)
@@ -61,11 +75,14 @@ func look(x: float, y: float) -> void:
 func shot() -> void:
 	if not reduced:
 		recoil = 1.0
+	detail.kick()
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	detail.calm = reduced
+	detail.animate(delta)
 	var goal: Array = VIEWS[current]
 	var k := 1.0 if reduced else 1.0 - exp(-delta * 8.5)
 	eye = eye.lerp(goal[0], k)

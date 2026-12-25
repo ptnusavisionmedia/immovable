@@ -66,6 +66,7 @@ func _ready() -> void:
 	add_child(view)
 	add_child(audio)
 	_load_preferences()
+	view.detail.sound.connect(audio.ambient)
 	_build()
 	# Di atas 60 gambar per detik hanya memanaskan ponsel.
 	if OS.has_feature("mobile"):
@@ -341,7 +342,8 @@ func _mast(solid: bool) -> void:
 
 ## Layar yang diam (awal dan jeda) hanya digambar ulang kalau ada yang berubah.
 func _idle(value: bool) -> void:
-	view.set_process(not value)
+	# Ruang turret berhenti seluruhnya, termasuk debu dan uapnya.
+	view.process_mode = Node.PROCESS_MODE_DISABLED if value else Node.PROCESS_MODE_INHERIT
 	OS.low_processor_usage_mode = value and OS.has_feature("mobile")
 
 
@@ -587,6 +589,7 @@ func _process(delta: float) -> void:
 	view.set_gun(m.act.az, m.act.el, 0.0 if game.reduced_motion else game.drive_level)
 	view.set_lever(game.lever.value)
 	view.set_loader(m.load, game.loader_anim)
+	view.detail.sync(game)
 	audio.motor(game.motor[0] and not game.paused, game.motor[1] and not game.paused)
 
 	system_text.text = "●  " + game.system_text() + (" · pukul " + game.night_clock() if game.night != null and m.phase != "waiting" and not game.over() else "")
@@ -606,7 +609,7 @@ func _process(delta: float) -> void:
 			stations[name].theme_type_variation = variation
 	var lit: bool = m.radio_unread or m.phase == "call"
 	pilot.modulate = Color("#f1bb62") if lit else Color("#56614d")
-	vignette.color.a = 0.74 if game.blackout() else 0.0
+	vignette.color.a = 0.42 if game.blackout() else 0.0
 
 	var rumble: bool = game.driving and not game.reduced_motion
 	shaky.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).round() if rumble else Vector2.ZERO
